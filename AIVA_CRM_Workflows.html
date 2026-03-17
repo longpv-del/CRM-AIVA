@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVA CRM — System Workflows</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#f0fdf4;color:#1e293b;min-height:100vh}
+
+/* Header */
+.header{background:linear-gradient(135deg,#14532d 0%,#166534 50%,#15803d 100%);padding:28px 40px;color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.header h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.header p{font-size:13px;color:rgba(255,255,255,.7);margin-top:4px}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.header-badge{background:rgba(255,255,255,.15);padding:6px 14px;border-radius:99px;font-size:12px;font-weight:600;color:#dcfce7}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;padding:12px 40px;background:#fff;border-bottom:1px solid #e2e8f0;overflow-x:auto;position:sticky;top:88px;z-index:90;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tab{padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:none;background:transparent;color:#64748b;transition:all .2s}
+.tab:hover{background:#f0fdf4;color:#16a34a}
+.tab.active{background:#16a34a;color:#fff;box-shadow:0 2px 8px rgba(22,163,74,.3)}
+.tab .tab-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.3);font-size:10px;font-weight:700;margin-left:6px}
+.tab.active .tab-num{background:rgba(255,255,255,.3)}
+.tab:not(.active) .tab-num{background:#e2e8f0;color:#64748b}
+
+/* Content */
+.content{max-width:1200px;margin:0 auto;padding:30px 40px 60px}
+.wf-section{display:none}
+.wf-section.active{display:block}
+
+/* Workflow cards */
+.wf-title{font-size:22px;font-weight:800;margin-bottom:6px;color:#14532d}
+.wf-subtitle{font-size:14px;color:#64748b;margin-bottom:24px;line-height:1.6}
+
+/* Flowchart */
+.flow{display:flex;flex-direction:column;gap:0;position:relative}
+.flow-step{display:flex;align-items:flex-start;gap:0;position:relative}
+.flow-left{width:60px;display:flex;flex-direction:column;align-items:center;position:relative;flex-shrink:0}
+.flow-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;transition:transform .2s}
+.flow-dot:hover{transform:scale(1.15)}
+.flow-line{width:3px;flex:1;min-height:20px;background:#d1d5db;margin:0 auto}
+.flow-line.green{background:#86efac}
+.flow-line.dashed{background:repeating-linear-gradient(to bottom,#fca5a5 0,#fca5a5 6px,transparent 6px,transparent 12px)}
+
+.flow-card{flex:1;background:#fff;border-radius:14px;padding:18px 22px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #e2e8f0;transition:all .2s;cursor:pointer;position:relative}
+.flow-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateX(4px)}
+.flow-card.expanded{border-color:#86efac;box-shadow:0 4px 16px rgba(22,163,74,.15)}
+.flow-card-header{display:flex;align-items:center;gap:10px}
+.flow-card-title{font-size:14px;font-weight:700;color:#1e293b}
+.flow-card-tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.flow-card-desc{font-size:12.5px;color:#64748b;margin-top:6px;line-height:1.5}
+.flow-card-detail{display:none;margin-top:14px;padding-top:14px;border-top:1px solid #f1f5f9}
+.flow-card.expanded .flow-card-detail{display:block}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-item{background:#f8fafc;border-radius:10px;padding:10px 14px}
+.detail-item-label{font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.detail-item-value{font-size:12.5px;color:#1e293b;line-height:1.5}
+.detail-item-value code{background:#f0fdf4;padding:2px 6px;border-radius:4px;font-size:11px;font-family:'Consolas',monospace;color:#16a34a}
+
+/* Branch indicator */
+.flow-branch{display:flex;align-items:center;gap:12px;margin:8px 0 8px 60px}
+.flow-branch-line{height:2px;width:30px}
+.flow-branch-label{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px}
+
+/* Condition diamond */
+.flow-diamond{width:40px;height:40px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15);border-radius:6px}
+.flow-diamond i{transform:rotate(-45deg);font-size:14px;color:#fff}
+
+/* Overview grid */
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-top:20px}
+.overview-card{background:#fff;border-radius:14px;padding:20px;border:1px solid #e2e8f0;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.overview-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px)}
+.overview-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.overview-card .oc-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
+.overview-card .oc-title{font-size:15px;font-weight:700;color:#1e293b;margin-bottom:4px}
+.overview-card .oc-desc{font-size:12.5px;color:#64748b;line-height:1.5}
+.overview-card .oc-steps{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.overview-card .oc-step{font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;background:#f1f5f9;color:#64748b}
+
+/* Error/condition paths */
+.path-error{border-left:3px solid #ef4444}
+.path-success{border-left:3px solid #22c55e}
+.path-alt{border-left:3px solid #f59e0b}
+.path-info{border-left:3px solid #3b82f6}
+
+/* Legend */
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:24px;padding:16px 20px;background:#fff;border-radius:12px;border:1px solid #e2e8f0}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748b}
+.legend-dot{width:12px;height:12px;border-radius:50%}
+
+/* Responsive */
+@media(max-width:768px){
+  .content{padding:20px 16px}
+  .tabs{padding:10px 16px}
+  .detail-grid{grid-template-columns:1fr}
+  .overview-grid{grid-template-columns:1fr}
+  .header{padding:20px 16px}
+}
+
+.note-box{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 18px;margin:16px 0;font-size:12.5px;color:#92400e;line-height:1.6}
+.note-box i{color:#f59e0b;margin-right:6px}
+.api-box{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px 18px;margin:8px 0;font-size:12px;font-family:'Consolas',monospace;color:#0369a1;line-height:1.8}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div>
+      <h1><i class="fas fa-diagram-project" style="margin-right:8px;opacity:.8"></i>AIVA CRM — System Workflows</h1>
+      <p>Tài liệu mô tả luồng nghiệp vụ toàn bộ hệ thống cho đội phát triển</p>
+    </div>
+    <div class="header-badge"><i class="fas fa-code-branch" style="margin-right:4px"></i> 10 Workflows | v1.0 | 03/2026</div>
+  </div>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" onclick="switchTab('overview')"><i class="fas fa-th-large" style="margin-right:6px"></i>Tổng quan</div>
+  <div class="tab" onclick="switchTab('wf-lead')"><i class="fas fa-user-plus" style="margin-right:5px"></i>Lead Pipeline</div>
+  <div class="tab" onclick="switchTab('wf-convert')"><i class="fas fa-exchange-alt" style="margin-right:5px"></i>Lead Conversion</div>
+  <div class="tab" onclick="switchTab('wf-opp')"><i class="fas fa-chart-line" style="margin-right:5px"></i>Sales Pipeline</div>
+  <div class="tab" onclick="switchTab('wf-contract')"><i class="fas fa-file-signature" style="margin-right:5px"></i>Contract Approval</div>
+  <div class="tab" onclick="switchTab('wf-royalty')"><i class="fas fa-coins" style="margin-right:5px"></i>Royalty Collection</div>
+  <div class="tab" onclick="switchTab('wf-import')"><i class="fas fa-file-excel" style="margin-right:5px"></i>Import Leads</div>
+  <div class="tab" onclick="switchTab('wf-interaction')"><i class="fas fa-comments" style="margin-right:5px"></i>Interactions</div>
+  <div class="tab" onclick="switchTab('wf-customer360')"><i class="fas fa-user-circle" style="margin-right:5px"></i>Customer 360</div>
+  <div class="tab" onclick="switchTab('wf-rbac')"><i class="fas fa-shield-halved" style="margin-right:5px"></i>RBAC Flow</div>
+  <div class="tab" onclick="switchTab('wf-transfer')"><i class="fas fa-right-left" style="margin-right:5px"></i>Chuyển phụ trách</div>
+</div>
+
+<div class="content">
+
+<!-- ==================== OVERVIEW ==================== -->
+<div class="wf-section active" id="sec-overview">
+  <div class="wf-title">Tổng quan Workflows</div>
+  <div class="wf-subtitle">Click vào từng workflow để xem chi tiết luồng nghiệp vụ, điều kiện rẽ nhánh, xử lý lỗi, và API endpoints tương ứng.</div>
+
+  <div class="overview-grid">
+    <div class="overview-card" onclick="switchTab('wf-lead')" style="border-top:4px solid #f59e0b">
+      <div class="oc-icon" style="background:#fffbeb;color:#f59e0b"><i class="fas fa-user-plus"></i></div>
+      <div class="oc-title">Lead Pipeline</div>
+      <div class="oc-desc">Luồng quản lý lead từ khi tạo mới đến khi chuyển đổi hoặc loại bỏ. Bao gồm AI scoring, duplicate detection, rating.</div>
+      <div class="oc-steps"><span class="oc-step">Mới</span><span class="oc-step">Đã liên hệ</span><span class="oc-step">Đủ ĐK</span><span class="oc-step">Chuyển đổi</span><span class="oc-step">Loại bỏ</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-convert')" style="border-top:4px solid #8b5cf6">
+      <div class="oc-icon" style="background:#ede9fe;color:#8b5cf6"><i class="fas fa-exchange-alt"></i></div>
+      <div class="oc-title">Lead Conversion</div>
+      <div class="oc-desc">Chuyển đổi lead thành khách hàng + cơ hội bán hàng. Bao gồm validation, duplicate check, auto-create records.</div>
+      <div class="oc-steps"><span class="oc-step">Validate</span><span class="oc-step">Create Customer</span><span class="oc-step">Create Opportunity</span><span class="oc-step">Update Lead</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-opp')" style="border-top:4px solid #16a34a">
+      <div class="oc-icon" style="background:#f0fdf4;color:#16a34a"><i class="fas fa-chart-line"></i></div>
+      <div class="oc-title">Sales Pipeline (Kanban)</div>
+      <div class="oc-desc">7 giai đoạn Kanban board với drag-drop. AI prediction tự động tính lại khi đổi stage. Ghi chú timeline theo từng deal.</div>
+      <div class="oc-steps"><span class="oc-step">Mới</span><span class="oc-step">Tiếp cận</span><span class="oc-step">Đủ ĐK</span><span class="oc-step">Đề xuất</span><span class="oc-step">Thương lượng</span><span class="oc-step">Won/Lost</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-contract')" style="border-top:4px solid #3b82f6">
+      <div class="oc-icon" style="background:#eff6ff;color:#3b82f6"><i class="fas fa-file-signature"></i></div>
+      <div class="oc-title">Contract Approval</div>
+      <div class="oc-desc">Workflow phê duyệt 5 bước cho hợp đồng licensing IP. Reject loop, audit log, role-based approval.</div>
+      <div class="oc-steps"><span class="oc-step">Draft</span><span class="oc-step">Review</span><span class="oc-step">Legal</span><span class="oc-step">Approved</span><span class="oc-step">Active</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-royalty')" style="border-top:4px solid #059669">
+      <div class="oc-icon" style="background:#ecfdf5;color:#059669"><i class="fas fa-coins"></i></div>
+      <div class="oc-title">Royalty Collection</div>
+      <div class="oc-desc">Thu royalty theo kỳ báo cáo. Tự động tính royalty_amount, theo dõi overdue, workflow 5 trạng thái.</div>
+      <div class="oc-steps"><span class="oc-step">Pending</span><span class="oc-step">Reported</span><span class="oc-step">Invoiced</span><span class="oc-step">Paid</span><span class="oc-step">Overdue</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-import')" style="border-top:4px solid #0ea5e9">
+      <div class="oc-icon" style="background:#f0f9ff;color:#0ea5e9"><i class="fas fa-file-excel"></i></div>
+      <div class="oc-title">Import Leads (Excel)</div>
+      <div class="oc-desc">3-step wizard: Upload file → Preview & validate → Confirm import. Duplicate detection, error highlighting.</div>
+      <div class="oc-steps"><span class="oc-step">Upload</span><span class="oc-step">Preview</span><span class="oc-step">Validate</span><span class="oc-step">Import</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-interaction')" style="border-top:4px solid #ec4899">
+      <div class="oc-icon" style="background:#fdf2f8;color:#ec4899"><i class="fas fa-comments"></i></div>
+      <div class="oc-title">Interaction Logging</div>
+      <div class="oc-desc">Ghi nhận tương tác KH/Lead: call, email, meeting, note, task. Ảnh hưởng Health Score và AI scoring.</div>
+      <div class="oc-steps"><span class="oc-step">Tạo</span><span class="oc-step">Gắn KH/Lead</span><span class="oc-step">Cập nhật Score</span><span class="oc-step">Timeline</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-customer360')" style="border-top:4px solid #6366f1">
+      <div class="oc-icon" style="background:#eef2ff;color:#6366f1"><i class="fas fa-user-circle"></i></div>
+      <div class="oc-title">Customer 360</div>
+      <div class="oc-desc">Trang tổng hợp thông tin KH: overview, timeline, cơ hội, hợp đồng, tương tác, AI analysis.</div>
+      <div class="oc-steps"><span class="oc-step">Overview</span><span class="oc-step">Timeline</span><span class="oc-step">Opportunities</span><span class="oc-step">Contracts</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-rbac')" style="border-top:4px solid #f97316">
+      <div class="oc-icon" style="background:#fff7ed;color:#f97316"><i class="fas fa-shield-halved"></i></div>
+      <div class="oc-title">RBAC Authorization</div>
+      <div class="oc-desc">Luồng kiểm tra quyền: JWT decode → Role lookup → Permission check → Scope filter → Data return.</div>
+      <div class="oc-steps"><span class="oc-step">Auth</span><span class="oc-step">Role</span><span class="oc-step">Permission</span><span class="oc-step">Scope Filter</span></div>
+    </div>
+    <div class="overview-card" onclick="switchTab('wf-transfer')" style="border-top:4px solid #dc2626">
+      <div class="oc-icon" style="background:#fef2f2;color:#dc2626"><i class="fas fa-right-left"></i></div>
+      <div class="oc-title">Chuyển phụ trách</div>
+      <div class="oc-desc">Khi nhân sự nghỉ việc, chuyển toàn bộ KH, Lead, Cơ hội sang người khác. Bulk transfer + audit.</div>
+      <div class="oc-steps"><span class="oc-step">Chọn NV cũ</span><span class="oc-step">Chọn NV mới</span><span class="oc-step">Confirm</span><span class="oc-step">Transfer All</span></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Hành động chính</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Điều kiện / Check</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Cảnh báo / Nhánh phụ</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Lỗi / Reject</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> AI / Tự động</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#64748b"></div> Kết thúc</div>
+  </div>
+</div>
+
+<!-- ==================== WF: LEAD PIPELINE ==================== -->
+<div class="wf-section" id="sec-wf-lead">
+  <div class="wf-title"><i class="fas fa-user-plus" style="color:#f59e0b;margin-right:8px"></i>Lead Pipeline Workflow</div>
+  <div class="wf-subtitle">Toàn bộ vòng đời của một lead từ khi vào hệ thống đến khi chuyển đổi thành khách hàng hoặc bị loại bỏ.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/leads | PUT /api/leads/:id | POST /api/leads/:id/convert | POST /api/leads/:id/logs</div>
+
+  <div class="flow" id="flow-lead"></div>
+
+  <div class="note-box"><i class="fas fa-lightbulb"></i><b>AI Score</b> được tính lại mỗi khi: thêm log, đổi status, cập nhật value. Factors: nguồn (30%), value (25%), engagement (25%), response time (20%).</div>
+</div>
+
+<!-- ==================== WF: LEAD CONVERSION ==================== -->
+<div class="wf-section" id="sec-wf-convert">
+  <div class="wf-title"><i class="fas fa-exchange-alt" style="color:#8b5cf6;margin-right:8px"></i>Lead Conversion Workflow</div>
+  <div class="wf-subtitle">Chi tiết quá trình chuyển đổi lead thành khách hàng và tạo cơ hội bán hàng. Đây là luồng quan trọng nhất trong CRM.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/leads/:id/convert → Creates: POST /api/customers + POST /api/opportunities</div>
+
+  <div class="flow" id="flow-convert"></div>
+</div>
+
+<!-- ==================== WF: SALES PIPELINE ==================== -->
+<div class="wf-section" id="sec-wf-opp">
+  <div class="wf-title"><i class="fas fa-chart-line" style="color:#16a34a;margin-right:8px"></i>Sales Pipeline (Kanban) Workflow</div>
+  <div class="wf-subtitle">7 giai đoạn cố định trong pipeline bán hàng. Hỗ trợ drag-drop giữa các cột Kanban. AI prediction tự động.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>GET /api/opportunities | PUT /api/opportunities/:id/stage | POST /api/ai/predict-opportunity/:id</div>
+
+  <div class="flow" id="flow-opp"></div>
+  <div class="note-box"><i class="fas fa-lightbulb"></i><b>AI Prediction</b> tính lại khi đổi stage. Factors: stage weight (40%), probability (20%), note count (20%), days in pipeline (20%). Range: 5-95%.</div>
+</div>
+
+<!-- ==================== WF: CONTRACT APPROVAL ==================== -->
+<div class="wf-section" id="sec-wf-contract">
+  <div class="wf-title"><i class="fas fa-file-signature" style="color:#3b82f6;margin-right:8px"></i>Contract Approval Workflow</div>
+  <div class="wf-subtitle">Workflow phê duyệt tuần tự 5 bước cho hợp đồng licensing IP. Mỗi bước có thể reject quay về Draft.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/contracts/:id/submit | POST /api/contracts/:id/approve | POST /api/contracts/:id/reject</div>
+
+  <div class="flow" id="flow-contract"></div>
+  <div class="note-box"><i class="fas fa-exclamation-triangle" style="color:#ef4444"></i><b>Reject</b>: Bất kỳ bước nào (Review/Legal/Approved) đều có thể reject. Bắt buộc nhập lý do. Hợp đồng quay về Draft. Toàn bộ history lưu vào <code>contract_approvals</code>.</div>
+</div>
+
+<!-- ==================== WF: ROYALTY ==================== -->
+<div class="wf-section" id="sec-wf-royalty">
+  <div class="wf-title"><i class="fas fa-coins" style="color:#059669;margin-right:8px"></i>Royalty Collection Workflow</div>
+  <div class="wf-subtitle">Thu royalty theo chu kỳ báo cáo từ licensee. Tự động tính toán và theo dõi thanh toán.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/royalty | PUT /api/royalty/:id | PUT /api/royalty/:id/status</div>
+
+  <div class="flow" id="flow-royalty"></div>
+</div>
+
+<!-- ==================== WF: IMPORT ==================== -->
+<div class="wf-section" id="sec-wf-import">
+  <div class="wf-title"><i class="fas fa-file-excel" style="color:#0ea5e9;margin-right:8px"></i>Import Leads from Excel</div>
+  <div class="wf-subtitle">Wizard 3 bước để import leads hàng loạt từ file Excel. Validate dữ liệu, phát hiện trùng lặp, preview trước khi import.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/leads/import (multipart/form-data) → SheetJS parse → Validation → Bulk insert</div>
+
+  <div class="flow" id="flow-import"></div>
+</div>
+
+<!-- ==================== WF: INTERACTION ==================== -->
+<div class="wf-section" id="sec-wf-interaction">
+  <div class="wf-title"><i class="fas fa-comments" style="color:#ec4899;margin-right:8px"></i>Interaction Logging Workflow</div>
+  <div class="wf-subtitle">Ghi nhận mọi tương tác với KH/Lead. Dữ liệu tương tác ảnh hưởng trực tiếp đến Health Score và AI analysis.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/interactions | GET /api/interactions?type=&date_from=&date_to= | GET /api/customers/:id/interactions</div>
+
+  <div class="flow" id="flow-interaction"></div>
+</div>
+
+<!-- ==================== WF: CUSTOMER 360 ==================== -->
+<div class="wf-section" id="sec-wf-customer360">
+  <div class="wf-title"><i class="fas fa-user-circle" style="color:#6366f1;margin-right:8px"></i>Customer 360 Workflow</div>
+  <div class="wf-subtitle">Trang tổng hợp 360 độ về khách hàng. Aggregate data từ nhiều module, tính AI health score.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>GET /api/customers/:id (includes: products, opportunities, contracts, interactions, ai_health)</div>
+
+  <div class="flow" id="flow-customer360"></div>
+</div>
+
+<!-- ==================== WF: RBAC ==================== -->
+<div class="wf-section" id="sec-wf-rbac">
+  <div class="wf-title"><i class="fas fa-shield-halved" style="color:#f97316;margin-right:8px"></i>RBAC Authorization Flow</div>
+  <div class="wf-subtitle">Mọi API request đều đi qua luồng kiểm tra quyền 4 bước. Backend middleware xử lý tự động.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>Middleware chain: authMiddleware → rbacMiddleware(permission) → scopeFilter → Controller</div>
+
+  <div class="flow" id="flow-rbac"></div>
+</div>
+
+<!-- ==================== WF: TRANSFER ==================== -->
+<div class="wf-section" id="sec-wf-transfer">
+  <div class="wf-title"><i class="fas fa-right-left" style="color:#dc2626;margin-right:8px"></i>Chuyển phụ trách (Transfer Ownership)</div>
+  <div class="wf-subtitle">Khi nhân sự nghỉ việc hoặc chuyển vai trò, chuyển toàn bộ dữ liệu phụ trách sang người khác.</div>
+  <div class="api-box"><i class="fas fa-plug" style="margin-right:6px;color:#0ea5e9"></i>POST /api/users/transfer { from_user_id, to_user_id } → Bulk update customers, leads, opportunities</div>
+
+  <div class="flow" id="flow-transfer"></div>
+</div>
+
+</div><!-- .content -->
+
+<script>
+// ── Tab switching ──
+function switchTab(id) {
+  document.querySelectorAll('.wf-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.tab');
+  const tabNames = ['overview','wf-lead','wf-convert','wf-opp','wf-contract','wf-royalty','wf-import','wf-interaction','wf-customer360','wf-rbac','wf-transfer'];
+  const idx = tabNames.indexOf(id);
+  if (idx >= 0) tabs[idx].classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── Flow renderer ──
+function renderFlow(containerId, steps) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = steps.map((s, i) => {
+    const isLast = i === steps.length - 1;
+    const dotColor = s.color || '#22c55e';
+    const lineClass = s.lineType === 'dashed' ? 'dashed' : s.lineType === 'green' ? 'green' : '';
+    const tagBg = s.tagBg || '#f0fdf4';
+    const tagColor = s.tagColor || '#16a34a';
+    const pathClass = s.path || '';
+    const icon = s.icon || (i+1);
+    const isIcon = typeof icon === 'string' && icon.startsWith('fa-');
+
+    let detailHTML = '';
+    if (s.details) {
+      detailHTML = '<div class="flow-card-detail"><div class="detail-grid">' +
+        s.details.map(d => `<div class="detail-item${d.full?' style="grid-column:1/-1"':''}"><div class="detail-item-label">${d.label}</div><div class="detail-item-value">${d.value}</div></div>`).join('') +
+        '</div></div>';
+    }
+
+    if (s.type === 'branch') {
+      return `<div class="flow-branch">
+        <div class="flow-branch-line" style="background:${s.color||'#d1d5db'}"></div>
+        <div class="flow-branch-label" style="background:${tagBg};color:${tagColor}">${s.title}</div>
+      </div>`;
+    }
+
+    return `<div class="flow-step">
+      <div class="flow-left">
+        ${s.type === 'diamond'
+          ? `<div class="flow-diamond" style="background:${dotColor}"><i class="fas ${isIcon?icon:'fa-question'}"></i></div>`
+          : `<div class="flow-dot" style="background:${dotColor}">${isIcon?'<i class="fas '+icon+'" style="font-size:14px"></i>':icon}</div>`
+        }
+        ${!isLast ? `<div class="flow-line ${lineClass}"></div>` : ''}
+      </div>
+      <div class="flow-card ${pathClass}" onclick="this.classList.toggle('expanded')">
+        <div class="flow-card-header">
+          <div class="flow-card-title">${s.title}</div>
+          ${s.tag ? `<div class="flow-card-tag" style="background:${tagBg};color:${tagColor}">${s.tag}</div>` : ''}
+        </div>
+        <div class="flow-card-desc">${s.desc}</div>
+        ${detailHTML}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+// DATA: All workflow steps
+// ══════════════════════════════════════
+
+// ── LEAD PIPELINE ──
+renderFlow('flow-lead', [
+  { title:'Lead vào hệ thống', desc:'Lead được tạo qua: form tay, import Excel, hoặc auto-capture từ website/social.', color:'#f59e0b', icon:'fa-plus', tag:'TRIGGER', tagBg:'#fffbeb', tagColor:'#92400e',
+    details:[
+      {label:'Input fields', value:'name*, company, email, phone, source, value, business_unit, assigned_to'},
+      {label:'Auto actions', value:'status = <code>new</code>, tạo notification cho assigned_to, push to lead timeline'},
+      {label:'Duplicate check', value:'So sánh email + company name với leads & customers hiện có. Nếu trùng → hiện cảnh báo (không block)'},
+    ]},
+  { title:'AI Score Calculation', desc:'Hệ thống tự động tính AI Score (0-100) dựa trên 4 factors.', color:'#8b5cf6', icon:'fa-brain', tag:'AUTO', tagBg:'#ede9fe', tagColor:'#7c3aed',
+    details:[
+      {label:'Nguồn (30%)', value:'Giới thiệu/Sự kiện: cao | Cold Call: trung bình | Khác: thấp'},
+      {label:'Value (25%)', value:'Giá trị ước tính so với trung bình. > 2x avg = max score'},
+      {label:'Engagement (25%)', value:'Số log entries trong 30 ngày. ≥5 logs = max score'},
+      {label:'Response Time (20%)', value:'Thời gian từ tạo đến lần liên hệ đầu tiên. <24h = max score'},
+    ]},
+  { title:'Đánh giá Rating', desc:'Nhân viên đánh giá lead: Hot (🔥), Warm (🌤️), Cold (❄️). Dùng cho ưu tiên follow-up.', color:'#f97316', icon:'fa-fire',
+    details:[
+      {label:'Hot', value:'Nhu cầu rõ ràng, ngân sách sẵn, decision maker. Cần liên hệ ngay trong 24h.'},
+      {label:'Warm', value:'Có interest nhưng chưa chốt timeline/ngân sách. Follow-up hàng tuần.'},
+      {label:'Cold', value:'Chưa rõ nhu cầu, đang tìm hiểu. Nurture qua email/content.'},
+    ]},
+  { title:'Liên hệ & Follow-up', desc:'Nhân viên sale liên hệ lead, ghi nhận kết quả vào timeline. Status → "contacted".', color:'#3b82f6', icon:'fa-phone',
+    details:[
+      {label:'Log types', value:'<code>call</code> | <code>email</code> | <code>meeting</code> | <code>note</code>'},
+      {label:'Auto status update', value:'Khi thêm log đầu tiên → status tự đổi sang <code>contacted</code>'},
+      {label:'Reminder system', value:'Đặt nhắc nhở follow-up (date + time + nội dung). Hiện trong timeline.'},
+    ]},
+  { type:'diamond', title:'Đánh giá điều kiện', desc:'Lead có đủ điều kiện chuyển đổi không? Tiêu chí: có nhu cầu rõ, có ngân sách, là decision maker, timeline hợp lý.', color:'#3b82f6', icon:'fa-code-branch', tag:'CONDITION', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Qualified criteria', value:'AI Score ≥ 60 AND (rating = hot OR warm) AND có ≥1 meeting/call log'},
+      {label:'If YES', value:'Status → <code>qualified</code>. Hiện nút "Chuyển đổi" (Convert).'},
+      {label:'If NO', value:'Status → <code>not_qualified</code>. Ghi lý do, có thể reopen sau.'},
+    ]},
+  { title:'Chuyển đổi (Convert)', desc:'Lead qualified → Convert thành Customer + Opportunity. Xem chi tiết tại tab "Lead Conversion".', color:'#22c55e', icon:'fa-check', tag:'SUCCESS', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success',
+    details:[
+      {label:'Actions', value:'1. Tạo Customer mới (copy data) 2. Tạo Opportunity (pre-filled) 3. Lead status → <code>converted</code>'},
+      {label:'Redirect', value:'Sau convert → redirect đến Customer 360 hoặc Opportunity detail'},
+    ]},
+  { title:'Loại bỏ (Not Qualified)', desc:'Lead không đủ điều kiện. Ghi lý do, lưu lại để phân tích conversion rate.', color:'#ef4444', icon:'fa-times', tag:'END', tagBg:'#fef2f2', tagColor:'#dc2626', path:'path-error',
+    details:[
+      {label:'Status', value:'<code>not_qualified</code>'},
+      {label:'Lưu ý', value:'Không xóa khỏi hệ thống. Có thể reopen bằng cách đổi status về <code>new</code>'},
+    ]},
+]);
+
+// ── LEAD CONVERSION ──
+renderFlow('flow-convert', [
+  { title:'User click "Chuyển đổi" trên Lead', desc:'Nút chuyển đổi chỉ hiện khi lead.status = "qualified". Kiểm tra permission lead_convert.', color:'#8b5cf6', icon:'fa-mouse-pointer', tag:'TRIGGER', tagBg:'#ede9fe', tagColor:'#7c3aed',
+    details:[
+      {label:'Permission required', value:'<code>lead_convert</code>'},
+      {label:'Pre-condition', value:'lead.status phải = <code>qualified</code> hoặc <code>contacted</code>'},
+    ]},
+  { type:'diamond', title:'Validate Lead Data', desc:'Kiểm tra dữ liệu lead có đủ để tạo Customer không.', color:'#3b82f6', icon:'fa-check-double', tag:'VALIDATE', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Required fields', value:'name (bắt buộc). email hoặc phone (ít nhất 1)'},
+      {label:'If invalid', value:'Hiện thông báo lỗi, không cho convert'},
+      {label:'Duplicate check', value:'So sánh email với customers.email. Nếu trùng → cảnh báo nhưng vẫn cho convert'},
+    ]},
+  { title:'Tạo Customer mới', desc:'Copy dữ liệu từ lead sang bản ghi Customer mới.', color:'#22c55e', icon:'1', tag:'STEP 1', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'Field mapping', value:'lead.name → customer.name | lead.company → type=business/individual | lead.email → customer.email | lead.phone → customer.phone'},
+      {label:'Auto fields', value:'customer.status = <code>prospect</code> | customer.source = lead.source | customer.business_unit = lead.business_unit | customer.assigned_to = lead.assigned_to'},
+      {label:'Customer.value', value:'= 0 (chưa có giao dịch)'},
+    ]},
+  { title:'Tạo Opportunity (pre-filled)', desc:'Mở modal tạo Opportunity với dữ liệu pre-filled từ lead.', color:'#22c55e', icon:'2', tag:'STEP 2', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'Pre-filled data', value:'name = "Cơ hội từ {lead.name}" | amount = lead.value | probability = 50% | customer = vừa tạo'},
+      {label:'Stage', value:'<code>new</code> (mặc định)'},
+      {label:'Lưu ý', value:'User có thể chỉnh sửa trước khi save. Opportunity KHÔNG auto-save.'},
+    ]},
+  { title:'Cập nhật Lead status', desc:'Đánh dấu lead đã được chuyển đổi. Lưu reference đến Customer mới.', color:'#22c55e', icon:'3', tag:'STEP 3', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'Updates', value:'lead.status = <code>converted</code> | lead.converted_customer_id = new customer.id | lead.converted_at = now()'},
+      {label:'Timeline log', value:'Thêm log entry: type=<code>status</code>, text="Đã chuyển đổi thành khách hàng"'},
+    ]},
+  { title:'Thông báo & Redirect', desc:'Hiển thị toast success. Redirect đến Customer 360 của KH vừa tạo.', color:'#64748b', icon:'fa-flag-checkered', tag:'DONE', tagBg:'#f1f5f9', tagColor:'#64748b',
+    details:[
+      {label:'Toast', value:'{lead.name} đã được chuyển thành khách hàng!'},
+      {label:'Notification', value:'Push notification cho assigned_to: "Lead converted: {name}"'},
+    ]},
+]);
+
+// ── SALES PIPELINE ──
+renderFlow('flow-opp', [
+  { title:'Tạo Opportunity', desc:'Opportunity được tạo thủ công hoặc auto từ Lead Conversion. Gắn với Customer hoặc Lead.', color:'#94a3b8', icon:'fa-plus', tag:'NEW', tagBg:'#f1f5f9', tagColor:'#64748b',
+    details:[
+      {label:'Input fields', value:'name*, customer/lead*, amount, probability, stage, close_date, business_unit, assigned_to'},
+      {label:'Default stage', value:'<code>new</code> (probability mặc định 15%)'},
+      {label:'Customer type', value:'<code>customer</code> (từ KH) hoặc <code>lead</code> (từ Lead chưa convert)'},
+    ]},
+  { title:'Mới (New) → Đã tiếp cận (Contacted)', desc:'Nhân viên liên hệ KH lần đầu về deal này. Ghi chú kết quả.', color:'#3b82f6', icon:'fa-phone', tag:'25%', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Action', value:'Drag card từ cột "Mới" sang "Đã tiếp cận" trên Kanban | hoặc Edit → đổi stage'},
+      {label:'Auto', value:'AI Prediction tính lại. Ghi log stage change.'},
+    ]},
+  { title:'Đủ điều kiện (Qualified)', desc:'KH xác nhận có nhu cầu và ngân sách. Deal đủ điều kiện tiến hành.', color:'#8b5cf6', icon:'fa-check', tag:'40%', tagBg:'#ede9fe', tagColor:'#7c3aed' },
+  { title:'Đề xuất (Proposal)', desc:'Gửi báo giá / đề xuất giải pháp cho KH. Chờ phản hồi.', color:'#f59e0b', icon:'fa-file-invoice', tag:'60%', tagBg:'#fffbeb', tagColor:'#92400e' },
+  { title:'Thương lượng (Negotiation)', desc:'Đang thương lượng điều khoản, giá cả, timeline. Giai đoạn critical.', color:'#f97316', icon:'fa-handshake', tag:'75%', tagBg:'#fff7ed', tagColor:'#c2410c' },
+  { type:'diamond', title:'Kết quả deal', desc:'KH đồng ý ký hợp đồng hay từ chối?', color:'#3b82f6', icon:'fa-code-branch', tag:'DECISION', tagBg:'#dbeafe', tagColor:'#1d4ed8' },
+  { title:'Chốt thành công (Won)', desc:'Deal thắng! Cập nhật customer.value, tạo tương tác, có thể tạo hợp đồng licensing.', color:'#22c55e', icon:'fa-trophy', tag:'WON 100%', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success',
+    details:[
+      {label:'Auto actions', value:'customer.value += deal amount | Notification cho manager | Dashboard KPI update'},
+      {label:'Next steps', value:'Tạo hợp đồng (nếu IP licensing) | Bàn giao cho team triển khai'},
+    ]},
+  { title:'Thua (Lost)', desc:'Deal thất bại. Ghi lý do để phân tích win/loss ratio.', color:'#ef4444', icon:'fa-times', tag:'LOST 0%', tagBg:'#fef2f2', tagColor:'#dc2626', path:'path-error',
+    details:[
+      {label:'Required', value:'Ghi lý do thua (note) để phân tích sau này'},
+      {label:'Reopen', value:'Có thể đổi stage về giai đoạn trước nếu KH quay lại'},
+    ]},
+]);
+
+// ── CONTRACT APPROVAL ──
+renderFlow('flow-contract', [
+  { title:'Tạo hợp đồng (Draft)', desc:'Nhân viên tạo hợp đồng licensing mới. Điền thông tin IP, đối tác, khu vực, tỷ lệ royalty.', color:'#94a3b8', icon:'fa-pen', tag:'DRAFT', tagBg:'#f1f5f9', tagColor:'#64748b',
+    details:[
+      {label:'Input fields', value:'code* (LIC-YYYY-NNN), partner*, ip*, territory*, category*, start_date*, end_date*, royalty_rate*, minimum_guarantee, report_cycle'},
+      {label:'Status', value:'<code>draft</code> — có thể chỉnh sửa tự do'},
+      {label:'Permissions', value:'Mọi role có quyền tạo (nếu có permission)'},
+    ]},
+  { title:'Submit để Review', desc:'Nhân viên submit hợp đồng để trưởng đơn vị xem xét. Không thể chỉnh sửa khi đang review.', color:'#3b82f6', icon:'fa-paper-plane', tag:'REVIEW', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Action', value:'Click "Submit" → status: <code>draft</code> → <code>review</code>'},
+      {label:'Audit log', value:'contract_approvals: { action: "submit", from: "draft", to: "review", by: current_user }'},
+      {label:'Notify', value:'Gửi notification cho BU Manager'},
+    ]},
+  { type:'diamond', title:'BU Manager Review', desc:'Trưởng đơn vị xem xét nội dung, giá trị, điều khoản hợp đồng.', color:'#3b82f6', icon:'fa-eye', tag:'CHECK', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Approve', value:'→ status: <code>legal</code>. Chuyển sang bộ phận pháp chế.'},
+      {label:'Reject', value:'→ status: <code>draft</code>. Bắt buộc nhập lý do. NV cần sửa và submit lại.'},
+    ]},
+  { title:'Legal Review', desc:'Pháp chế kiểm tra điều khoản pháp lý, tỷ lệ royalty, territory rights.', color:'#8b5cf6', icon:'fa-balance-scale', tag:'LEGAL', tagBg:'#ede9fe', tagColor:'#7c3aed',
+    details:[
+      {label:'Approve', value:'→ status: <code>approved</code>'},
+      {label:'Reject', value:'→ status: <code>draft</code> + lý do. Ví dụ: "Điều khoản 3.2 vi phạm quy định..."'},
+    ]},
+  { title:'Đã duyệt (Approved)', desc:'Hợp đồng đã được duyệt đầy đủ. Chờ ký kết và kích hoạt.', color:'#059669', icon:'fa-check-double', tag:'APPROVED', tagBg:'#ecfdf5', tagColor:'#059669',
+    details:[
+      {label:'Next', value:'Manager hoặc Admin click "Kích hoạt" → status: <code>active</code>'},
+      {label:'Optional', value:'Có thể reject ở bước này nếu phát hiện vấn đề mới'},
+    ]},
+  { title:'Có hiệu lực (Active)', desc:'Hợp đồng có hiệu lực. Bắt đầu tính royalty theo chu kỳ. Tạo royalty records.', color:'#16a34a', icon:'fa-rocket', tag:'ACTIVE', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success',
+    details:[
+      {label:'Auto actions', value:'Tạo royalty record cho kỳ đầu tiên | Cập nhật IP.total_revenue tracking | Notification cho team'},
+      {label:'Lifecycle', value:'Active → <code>expired</code> (khi end_date qua) | <code>terminated</code> (chấm dứt sớm)'},
+    ]},
+]);
+
+// ── ROYALTY COLLECTION ──
+renderFlow('flow-royalty', [
+  { title:'Tạo Royalty Record', desc:'Khi hợp đồng Active, tạo bản ghi royalty cho mỗi kỳ báo cáo (monthly/quarterly/semi-annual/annual).', color:'#94a3b8', icon:'fa-calendar-plus', tag:'PENDING', tagBg:'#f1f5f9', tagColor:'#64748b',
+    details:[
+      {label:'Auto-create', value:'Hệ thống tự tạo record theo report_cycle của hợp đồng'},
+      {label:'Fields', value:'contract_id, period (Q1/2026...), status = <code>pending</code>, due_date'},
+    ]},
+  { title:'Licensee báo cáo doanh thu', desc:'Đối tác khai báo doanh thu bán hàng trong kỳ. Hệ thống tính royalty amount.', color:'#3b82f6', icon:'fa-file-invoice-dollar', tag:'REPORTED', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Input', value:'reported_revenue (VND) — doanh thu licensee khai báo'},
+      {label:'Auto calculate', value:'royalty_amount = reported_revenue × royalty_rate (từ hợp đồng)'},
+      {label:'Minimum Guarantee', value:'Nếu royalty_amount < minimum_guarantee → royalty_amount = minimum_guarantee'},
+    ]},
+  { title:'Xuất hóa đơn (Invoiced)', desc:'S-Connect xuất hóa đơn royalty cho licensee. Bắt đầu đếm due_date.', color:'#f59e0b', icon:'fa-receipt', tag:'INVOICED', tagBg:'#fffbeb', tagColor:'#92400e',
+    details:[
+      {label:'Action', value:'Status → <code>invoiced</code>. Ghi due_date (thường 30 ngày sau invoice).'},
+      {label:'Tracking', value:'Hệ thống bắt đầu theo dõi overdue nếu quá due_date'},
+    ]},
+  { type:'diamond', title:'Thanh toán đúng hạn?', desc:'Licensee thanh toán trước due_date hay không?', color:'#3b82f6', icon:'fa-clock', tag:'CHECK', tagBg:'#dbeafe', tagColor:'#1d4ed8' },
+  { title:'Đã thanh toán (Paid)', desc:'Licensee đã thanh toán đầy đủ. Ghi nhận paid_amount và paid_date.', color:'#16a34a', icon:'fa-check-circle', tag:'PAID', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success',
+    details:[
+      {label:'Updates', value:'paid_amount = royalty_amount | paid_date = now() | status = <code>paid</code>'},
+      {label:'Auto', value:'Cập nhật ip_catalog.total_revenue += paid_amount'},
+    ]},
+  { title:'Quá hạn (Overdue)', desc:'Quá due_date mà chưa thanh toán. Cảnh báo cho team và AI Insights.', color:'#ef4444', icon:'fa-exclamation-triangle', tag:'OVERDUE', tagBg:'#fef2f2', tagColor:'#dc2626', path:'path-error',
+    details:[
+      {label:'Auto detect', value:'Cron job check hàng ngày: status = invoiced AND due_date < today → <code>overdue</code>'},
+      {label:'Actions', value:'Notification cho assigned_to + manager | AI Insight cảnh báo | Có thể chuyển sang Paid khi nhận được tiền'},
+    ]},
+]);
+
+// ── IMPORT LEADS ──
+renderFlow('flow-import', [
+  { title:'Step 1: Upload file Excel', desc:'User chọn file .xlsx hoặc .xls. Hệ thống parse bằng SheetJS (client-side).', color:'#0ea5e9', icon:'1', tag:'UPLOAD', tagBg:'#f0f9ff', tagColor:'#0369a1',
+    details:[
+      {label:'Accepted formats', value:'.xlsx, .xls, .csv (parse bằng SheetJS / XLSX library)'},
+      {label:'Template columns', value:'Tên*, Email*, SĐT, Công ty, Giá trị, Nguồn, Đơn vị KD, Phụ trách'},
+      {label:'Download template', value:'Cung cấp file mẫu mau_import_lead.xlsx để user download'},
+    ]},
+  { title:'Step 2: Parse & Validate', desc:'Đọc từng dòng, validate dữ liệu, phát hiện trùng lặp với leads/customers hiện có.', color:'#3b82f6', icon:'2', tag:'VALIDATE', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Validation rules', value:'Tên: bắt buộc, không rỗng | Email: format hợp lệ (nếu có) | Value: số không âm'},
+      {label:'Duplicate detection', value:'So sánh email với leads[].email và customers[].email. Match → flag "Trùng lặp"'},
+      {label:'Row status', value:'✅ OK — hợp lệ | ⚠️ Trùng lặp — bỏ qua | ⛔ Lỗi — thiếu field bắt buộc'},
+    ]},
+  { title:'Preview Table', desc:'Hiển thị bảng preview với status từng dòng. User xem xét trước khi confirm.', color:'#f59e0b', icon:'fa-table', tag:'PREVIEW', tagBg:'#fffbeb', tagColor:'#92400e',
+    details:[
+      {label:'Display', value:'Bảng: # | Tên | Email | SĐT | Giá trị | Status (OK/Trùng/Lỗi)'},
+      {label:'Summary', value:'"X lead sẽ được nhập (bỏ qua Y trùng lặp)"'},
+      {label:'Action', value:'Nút "Nhập X lead" hoặc quay lại chọn file khác'},
+    ]},
+  { title:'Step 3: Confirm & Import', desc:'User confirm. Hệ thống bulk insert leads hợp lệ (bỏ qua trùng + lỗi).', color:'#22c55e', icon:'3', tag:'IMPORT', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'Insert logic', value:'Chỉ insert dòng không có lỗi và không trùng. status = <code>new</code>'},
+      {label:'Batch size', value:'Insert từng batch 50 records (tránh timeout)'},
+      {label:'Result', value:'"Đã nhập thành công X lead!" + notification'},
+    ]},
+  { title:'Done — Refresh danh sách', desc:'Đóng modal import. Refresh bảng leads. Push notification.', color:'#64748b', icon:'fa-flag-checkered', tag:'DONE', tagBg:'#f1f5f9', tagColor:'#64748b' },
+]);
+
+// ── INTERACTION LOGGING ──
+renderFlow('flow-interaction', [
+  { title:'Tạo tương tác mới', desc:'User tạo từ: trang Interactions, Quick Add (header bar), hoặc Customer 360.', color:'#ec4899', icon:'fa-plus', tag:'CREATE', tagBg:'#fdf2f8', tagColor:'#be185d',
+    details:[
+      {label:'5 loại', value:'<code>call</code> (Cuộc gọi) | <code>email</code> (Email) | <code>meeting</code> (Gặp mặt) | <code>note</code> (Ghi chú) | <code>task</code> (Nhiệm vụ)'},
+      {label:'Fields', value:'type*, customer/lead*, subject*, description, interaction_date*, follow_up_date'},
+      {label:'Quick Add', value:'Nút "+" ở header → modal tạo nhanh (ít field hơn)'},
+    ]},
+  { title:'Gắn với KH hoặc Lead', desc:'Tương tác được liên kết với 1 Customer hoặc 1 Lead. Hiển thị trong timeline của entity đó.', color:'#6366f1', icon:'fa-link', tag:'LINK', tagBg:'#eef2ff', tagColor:'#4f46e5',
+    details:[
+      {label:'customer_id', value:'Nếu gắn với KH đã chuyển đổi'},
+      {label:'lead_id', value:'Nếu gắn với Lead chưa convert'},
+      {label:'Scope filter', value:'Chỉ hiện KH/Lead trong scope của user hiện tại'},
+    ]},
+  { title:'Cập nhật Health Score', desc:'Thêm tương tác → trigger recalculate Health Score cho Customer liên quan.', color:'#8b5cf6', icon:'fa-brain', tag:'AI AUTO', tagBg:'#ede9fe', tagColor:'#7c3aed',
+    details:[
+      {label:'Health Score factors', value:'Tần suất tương tác (35%) | Giá trị deal (25%) | Số sản phẩm (20%) | Inactive days (20%)'},
+      {label:'Trigger', value:'Mỗi interaction mới → recalc health_score cho customer gắn kèm'},
+    ]},
+  { title:'Hiển thị trong Timeline', desc:'Tương tác xuất hiện trong: trang Interactions (danh sách chung), Customer 360 (tab timeline), Dashboard (hoạt động gần đây).', color:'#22c55e', icon:'fa-stream', tag:'DISPLAY', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'Filter', value:'Theo loại (call/email/meeting/note/task) | Theo thời gian | Theo KH/Lead'},
+      {label:'Sort', value:'Mới nhất lên đầu (interaction_date DESC)'},
+    ]},
+  { title:'Follow-up Reminder', desc:'Nếu có follow_up_date → hiện reminder khi đến hạn. Hiển thị trong AI Insights.', color:'#f59e0b', icon:'fa-bell', tag:'REMIND', tagBg:'#fffbeb', tagColor:'#92400e', path:'path-alt' },
+]);
+
+// ── CUSTOMER 360 ──
+renderFlow('flow-customer360', [
+  { title:'Mở Customer 360', desc:'Click vào tên KH từ bất kỳ đâu: bảng KH, dashboard, opportunity, interaction, contract.', color:'#6366f1', icon:'fa-mouse-pointer', tag:'TRIGGER', tagBg:'#eef2ff', tagColor:'#4f46e5',
+    details:[
+      {label:'Navigation', value:'showPage("customer360") — trang ẩn khỏi sidebar, chỉ truy cập qua link'},
+      {label:'Permission', value:'<code>customer_view</code>'},
+    ]},
+  { title:'Aggregate Data', desc:'Backend tổng hợp dữ liệu từ 6+ bảng cho 1 customer.', color:'#3b82f6', icon:'fa-database', tag:'QUERY', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Tables queried', value:'customers, customer_products, opportunities, licensing_contracts, interactions, royalty_records'},
+      {label:'Computed', value:'total_revenue, active_contracts, total_interactions, health_score (AI)'},
+      {label:'Performance', value:'Nên cache kết quả 5 phút. Invalidate khi có thay đổi liên quan.'},
+    ]},
+  { title:'Tab: Tổng quan (Overview)', desc:'KPI cards + thông tin cơ bản + sản phẩm đã mua + health score badge.', color:'#22c55e', icon:'fa-id-card', tag:'TAB 1', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'KPI cards', value:'Tổng doanh thu | Cơ hội đang mở | Hợp đồng active | Tương tác gần nhất'},
+      {label:'Health Score', value:'Badge inline cạnh tên: 80-100 🟢 | 50-79 🟡 | 0-49 🔴'},
+    ]},
+  { title:'Tab: Timeline', desc:'Dòng thời gian tổng hợp: opportunities, contracts, interactions — sorted by date.', color:'#f59e0b', icon:'fa-clock', tag:'TAB 2', tagBg:'#fffbeb', tagColor:'#92400e' },
+  { title:'Tab: Cơ hội', desc:'Danh sách opportunities liên quan đến KH này. Click để mở detail.', color:'#8b5cf6', icon:'fa-chart-line', tag:'TAB 3', tagBg:'#ede9fe', tagColor:'#7c3aed' },
+  { title:'Tab: Hợp đồng', desc:'Danh sách hợp đồng licensing mà KH này là partner. Hiện status + workflow progress.', color:'#3b82f6', icon:'fa-file-signature', tag:'TAB 4', tagBg:'#dbeafe', tagColor:'#1d4ed8' },
+  { title:'Tab: Tương tác', desc:'Lịch sử tất cả interactions với KH. Filter theo loại.', color:'#ec4899', icon:'fa-comments', tag:'TAB 5', tagBg:'#fdf2f8', tagColor:'#be185d' },
+]);
+
+// ── RBAC FLOW ──
+renderFlow('flow-rbac', [
+  { title:'API Request đến', desc:'Client gửi request kèm JWT token trong Authorization header.', color:'#f97316', icon:'fa-globe', tag:'REQUEST', tagBg:'#fff7ed', tagColor:'#c2410c',
+    details:[
+      {label:'Header', value:'<code>Authorization: Bearer {jwt_token}</code>'},
+      {label:'Source', value:'Frontend SPA gửi qua axios/fetch interceptor'},
+    ]},
+  { title:'Step 1: JWT Verify', desc:'authMiddleware decode JWT token, lấy user_id. Nếu token invalid/expired → 401.', color:'#ef4444', icon:'1', tag:'AUTH', tagBg:'#fef2f2', tagColor:'#dc2626',
+    details:[
+      {label:'Success', value:'Gắn user object vào req.user (id, email, role_id)'},
+      {label:'Fail: Invalid token', value:'Return <code>401 Unauthorized</code>'},
+      {label:'Fail: Expired', value:'Return <code>401 Token Expired</code>. Client dùng refresh token.'},
+    ]},
+  { title:'Step 2: Role Lookup', desc:'Query role + permissions từ DB dựa trên user.role_id.', color:'#8b5cf6', icon:'2', tag:'ROLE', tagBg:'#ede9fe', tagColor:'#7c3aed',
+    details:[
+      {label:'Query', value:'SELECT * FROM roles r JOIN role_permissions rp ON r.id = rp.role_id WHERE r.id = ?'},
+      {label:'Cache', value:'Cache role+permissions trong Redis (key: role:{id}, TTL: 5 min)'},
+      {label:'Result', value:'req.user.role = { scope, permissions: [...] }'},
+    ]},
+  { title:'Step 3: Permission Check', desc:'rbacMiddleware(required_permission) kiểm tra user có quyền thực hiện action không.', color:'#3b82f6', icon:'3', tag:'PERMISSION', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Logic', value:'Check: req.user.role.permissions.includes(required_permission)'},
+      {label:'Success', value:'Tiếp tục sang scope filter'},
+      {label:'Fail', value:'Return <code>403 Forbidden</code>: "Bạn không có quyền {action}"'},
+      {label:'Example', value:'router.get("/customers", rbac("customer_view"), scopeFilter, getCustomers)'},
+    ]},
+  { title:'Step 4: Scope Filter', desc:'Middleware tự động filter dữ liệu theo scope của user role.', color:'#f59e0b', icon:'4', tag:'SCOPE', tagBg:'#fffbeb', tagColor:'#92400e',
+    details:[
+      {label:'company', value:'Không filter — trả về tất cả dữ liệu'},
+      {label:'business_unit', value:'WHERE business_unit_id = user.business_unit_id'},
+      {label:'own', value:'WHERE assigned_to = user.id'},
+      {label:'Áp dụng cho', value:'customers, leads, opportunities, interactions, contracts, royalty'},
+    ]},
+  { title:'Controller xử lý & trả kết quả', desc:'Data đã được filter theo scope. Controller chỉ cần query + return.', color:'#22c55e', icon:'fa-check', tag:'RESPONSE', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success',
+    details:[
+      {label:'Response format', value:'{ success: true, data: [...], pagination: { page, limit, total } }'},
+      {label:'Error format', value:'{ success: false, error: { code, message } }'},
+    ]},
+]);
+
+// ── TRANSFER ──
+renderFlow('flow-transfer', [
+  { title:'Chọn nhân viên cũ (nghỉ việc)', desc:'Admin mở Settings → Vai trò & Quyền → "Chuyển phụ trách". Chọn NV cần transfer.', color:'#dc2626', icon:'fa-user-minus', tag:'SELECT', tagBg:'#fef2f2', tagColor:'#dc2626',
+    details:[
+      {label:'Permission', value:'<code>user_edit</code> + scope <code>company</code> (chỉ Admin)'},
+      {label:'Info display', value:'Hiển thị: X khách hàng, Y leads, Z cơ hội đang phụ trách'},
+    ]},
+  { title:'Chọn nhân viên mới (nhận bàn giao)', desc:'Chọn NV sẽ nhận toàn bộ dữ liệu phụ trách từ NV cũ.', color:'#3b82f6', icon:'fa-user-plus', tag:'ASSIGN', tagBg:'#dbeafe', tagColor:'#1d4ed8',
+    details:[
+      {label:'Filter', value:'Chỉ hiện NV active, cùng business_unit (hoặc tất cả nếu Admin)'},
+      {label:'Preview', value:'Hiện số lượng entities sẽ được chuyển'},
+    ]},
+  { type:'diamond', title:'Xác nhận chuyển?', desc:'Hiện dialog confirm với tổng số entities sẽ bị chuyển. Hành động không thể undo.', color:'#f59e0b', icon:'fa-exclamation', tag:'CONFIRM', tagBg:'#fffbeb', tagColor:'#92400e' },
+  { title:'Bulk Update', desc:'Cập nhật assigned_to cho tất cả customers, leads, opportunities từ NV cũ sang NV mới.', color:'#22c55e', icon:'fa-sync', tag:'TRANSFER', tagBg:'#f0fdf4', tagColor:'#16a34a',
+    details:[
+      {label:'SQL', value:'UPDATE customers SET assigned_to = ? WHERE assigned_to = ?<br>UPDATE leads SET assigned_to = ? WHERE assigned_to = ?<br>UPDATE opportunities SET assigned_to = ? WHERE assigned_to = ?'},
+      {label:'Audit', value:'Ghi log: "Transfer from {old} to {new}: X customers, Y leads, Z opportunities"'},
+      {label:'Transaction', value:'Wrap trong 1 DB transaction. Rollback nếu bất kỳ query fail.'},
+    ]},
+  { title:'Vô hiệu hóa NV cũ (optional)', desc:'Đổi status NV cũ sang "inactive". Không thể đăng nhập nữa.', color:'#64748b', icon:'fa-user-slash', tag:'DEACTIVATE', tagBg:'#f1f5f9', tagColor:'#64748b',
+    details:[
+      {label:'Status', value:'system_users.status = <code>inactive</code>'},
+      {label:'Lưu ý', value:'KHÔNG xóa user — giữ lại cho audit trail và lịch sử tương tác'},
+    ]},
+  { title:'Thông báo hoàn tất', desc:'Toast success + notification cho NV mới về dữ liệu vừa nhận bàn giao.', color:'#22c55e', icon:'fa-flag-checkered', tag:'DONE', tagBg:'#f0fdf4', tagColor:'#16a34a', path:'path-success' },
+]);
+
+</script>
+</body>
+</html>

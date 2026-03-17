@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVA CRM — AI Features Demo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  :root {
+    --green-50:#f0fdf4;--green-100:#dcfce7;--green-200:#bbf7d0;--green-400:#4ade80;
+    --green-500:#22c55e;--green-600:#16a34a;--green-700:#15803d;--green-800:#166534;--green-900:#14532d;
+  }
+  * { font-family:'Inter','Segoe UI',sans-serif; box-sizing:border-box; }
+  body { background:linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 40%,#f0fdf4 100%); margin:0; }
+
+  /* ── Shared ── */
+  .stat-card {
+    background:#fff; border-radius:16px; padding:22px;
+    box-shadow:0 4px 6px -1px rgba(0,0,0,.07),0 10px 25px -5px rgba(22,163,74,.08);
+    border:1px solid rgba(220,252,231,.8); transition:transform .2s,box-shadow .2s;
+  }
+  .stat-card:hover { transform:translateY(-3px); box-shadow:0 12px 30px -5px rgba(22,163,74,.18); }
+  .btn-primary {
+    background:linear-gradient(135deg,#16a34a,#15803d);
+    color:#fff; padding:9px 18px; border-radius:10px; font-size:13.5px; font-weight:600;
+    cursor:pointer; border:none; display:inline-flex; align-items:center; gap:6px;
+    transition:all .2s; box-shadow:0 4px 12px rgba(22,163,74,.35);
+  }
+  .btn-primary:hover { background:linear-gradient(135deg,#15803d,#14532d); transform:translateY(-1px); }
+  .btn-secondary { background:#f0fdf4; color:#15803d; padding:9px 18px; border-radius:10px; font-size:13.5px; font-weight:600; cursor:pointer; border:1px solid #bbf7d0; display:inline-flex; align-items:center; gap:6px; transition:all .2s; }
+  .btn-secondary:hover { background:#dcfce7; }
+  .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#bbf7d0; border-radius:99px; }
+
+  /* ── Animations ── */
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes slideInRight { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  @keyframes glow { 0%,100%{box-shadow:0 0 5px rgba(22,163,74,.2)} 50%{box-shadow:0 0 20px rgba(22,163,74,.4)} }
+  @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+  @keyframes typeWriter { from{width:0} to{width:100%} }
+  @keyframes sparkle { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+  .animate-in { animation:fadeIn .4s ease; }
+  .slide-in { animation:slideInRight .4s ease; }
+
+  /* ── AI Gemini SVG ── */
+  .gemini-icon { display:inline-flex; align-items:center; justify-content:center; }
+
+  /* ── AI Insight Card ── */
+  .ai-insight-card {
+    background:linear-gradient(135deg,#f0fdf4,#ecfdf5);
+    border:1px solid #bbf7d0; border-radius:14px; padding:16px;
+    position:relative; overflow:hidden; transition:all .3s;
+  }
+  .ai-insight-card:hover { border-color:#4ade80; box-shadow:0 4px 16px rgba(22,163,74,.15); }
+  .ai-insight-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,#16a34a,#4ade80,#16a34a);
+    background-size:200% 100%; animation:shimmer 3s linear infinite;
+  }
+
+  /* ── Score Ring ── */
+  .score-ring { position:relative; display:inline-flex; align-items:center; justify-content:center; }
+  .score-ring svg { transform:rotate(-90deg); }
+  .score-ring .score-text { position:absolute; font-size:14px; font-weight:800; }
+
+  /* ── Prediction Bar ── */
+  .pred-bar { height:8px; border-radius:4px; background:#e2e8f0; overflow:hidden; }
+  .pred-bar-fill { height:100%; border-radius:4px; transition:width 1.5s cubic-bezier(.4,0,.2,1); }
+
+  /* ── Timeline Connector ── */
+  .ai-timeline { position:relative; padding-left:28px; }
+  .ai-timeline::before { content:''; position:absolute; left:10px; top:8px; bottom:8px; width:2px; background:linear-gradient(180deg,#4ade80,#bbf7d0,#e2e8f0); }
+  .ai-tl-dot { position:absolute; left:-22px; top:4px; width:14px; height:14px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px; }
+
+  /* ── Smart Suggestion Chip ── */
+  .suggestion-chip {
+    display:inline-flex; align-items:center; gap:6px; padding:6px 14px;
+    border-radius:99px; font-size:12px; font-weight:600; cursor:pointer;
+    transition:all .25s; border:1.5px solid transparent;
+  }
+  .suggestion-chip:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.1); }
+
+  /* ── Tab system ── */
+  .demo-tab { padding:10px 20px; font-size:14px; font-weight:600; color:#64748b; cursor:pointer; border:none; background:none; border-bottom:3px solid transparent; transition:all .2s; }
+  .demo-tab:hover { color:#16a34a; }
+  .demo-tab.active { color:#16a34a; border-bottom-color:#16a34a; }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; animation:fadeIn .3s ease; }
+
+  /* ── Toast ── */
+  .toast-msg {
+    position:fixed; top:24px; right:24px; z-index:9999;
+    background:linear-gradient(135deg,#16a34a,#15803d);
+    color:#fff; padding:13px 22px; border-radius:14px;
+    box-shadow:0 8px 24px rgba(22,163,74,.4);
+    display:none; align-items:center; gap:10px; font-size:14px; font-weight:500;
+    animation:slideInRight .35s ease;
+  }
+  .toast-msg.show { display:flex; }
+
+  /* ── Proactive Panel ── */
+  .proactive-panel {
+    background:rgba(255,255,255,.85); backdrop-filter:blur(16px);
+    border:1px solid #dcfce7; border-radius:20px;
+    box-shadow:0 8px 32px rgba(22,163,74,.12);
+  }
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast-msg" id="toast"><i class="fas fa-sparkles"></i><span id="toast-text"></span></div>
+
+<!-- Header -->
+<div style="background:linear-gradient(135deg,#14532d,#15803d,#166534);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(0,0,0,.15)">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4ade80,#22c55e);display:flex;align-items:center;justify-content:center">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="#fff"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+    </div>
+    <div>
+      <div style="color:#fff;font-size:18px;font-weight:700;letter-spacing:-.02em">AIVA <span style="font-weight:400;opacity:.7;font-size:13px">AI-Powered CRM</span></div>
+      <div style="color:#86efac;font-size:11px;font-weight:500">Demo tích hợp AI vào các tính năng CRM</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="background:rgba(255,255,255,.15);padding:6px 14px;border-radius:99px;color:#bbf7d0;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px">
+      <i class="fas fa-bolt" style="color:#fbbf24"></i> Gemini API Connected
+    </div>
+    <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px">A</div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div style="max-width:1400px;margin:0 auto;padding:24px 32px">
+
+  <!-- Hero Banner: AI Overview -->
+  <div class="proactive-panel" style="padding:28px;margin-bottom:24px">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+      <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#16a34a,#4ade80);display:flex;align-items:center;justify-content:center;animation:glow 3s ease-in-out infinite">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="#fff"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:700;color:#111827">Chào buổi sáng! AIVA đã phân tích dữ liệu CRM của bạn</div>
+        <div style="font-size:13px;color:#64748b;margin-top:2px">Dựa trên hoạt động gần đây, AI đề xuất <strong style="color:#16a34a">5 hành động ưu tiên</strong> cho hôm nay</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:#94a3b8;font-weight:500">CẬP NHẬT LÚC</div>
+        <div style="font-size:14px;font-weight:700;color:#16a34a" id="update-time">08:30</div>
+      </div>
+    </div>
+
+    <!-- AI Proactive Action Cards -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px" id="proactive-cards">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div style="display:flex;gap:4px;border-bottom:2px solid #e2e8f0;margin-bottom:24px;background:#fff;border-radius:14px 14px 0 0;padding:0 8px">
+    <button class="demo-tab active" onclick="switchTab('leads')"><i class="fas fa-user-tag" style="margin-right:6px"></i> AI Lead Scoring</button>
+    <button class="demo-tab" onclick="switchTab('deals')"><i class="fas fa-rocket" style="margin-right:6px"></i> Deal Prediction</button>
+    <button class="demo-tab" onclick="switchTab('customers')"><i class="fas fa-heart-pulse" style="margin-right:6px"></i> Customer Health</button>
+    <button class="demo-tab" onclick="switchTab('suggestions')"><i class="fas fa-wand-magic-sparkles" style="margin-right:6px"></i> Smart Suggestions</button>
+    <button class="demo-tab" onclick="switchTab('meeting')"><i class="fas fa-briefcase" style="margin-right:6px"></i> Meeting Prep</button>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- TAB 1: AI LEAD SCORING -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="tab-content active" id="tab-leads">
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px">
+      <!-- Left: Lead List with AI Scores -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#111827">AI Lead Scoring</div>
+            <div style="font-size:13px;color:#64748b">Gemini phân tích và chấm điểm tự động mỗi lead</div>
+          </div>
+          <button class="btn-primary" onclick="rescanLeads()"><svg width="14" height="14" viewBox="0 0 28 28" fill="#fff" style="margin-right:4px"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg> Chấm điểm lại</button>
+        </div>
+
+        <div style="background:#fff;border-radius:14px;border:1px solid #dcfce7;overflow:hidden" id="lead-score-table">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Right: AI Insight Panel -->
+      <div>
+        <div class="ai-insight-card" style="margin-bottom:16px" id="lead-insight-panel">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#16a34a,#4ade80);display:flex;align-items:center;justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 28 28" fill="#fff"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+            </div>
+            <div style="font-size:14px;font-weight:700;color:#15803d">AIVA Analysis</div>
+          </div>
+          <div id="lead-ai-detail" style="font-size:13px;color:#334155;line-height:1.6">
+            Chọn một lead để xem phân tích chi tiết từ AI
+          </div>
+        </div>
+
+        <!-- AI Score Distribution -->
+        <div class="stat-card">
+          <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px"><i class="fas fa-chart-pie" style="color:#16a34a;margin-right:6px"></i> Phân bố Lead Score</div>
+          <div id="score-distribution">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- TAB 2: DEAL PREDICTION -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="tab-content" id="tab-deals">
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#111827">AI Deal Prediction</div>
+            <div style="font-size:13px;color:#64748b">Dự đoán xác suất chốt deal & next-best-action thông minh</div>
+          </div>
+        </div>
+        <div id="deal-cards" style="display:flex;flex-direction:column;gap:14px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+      <div>
+        <!-- Pipeline Forecast -->
+        <div class="ai-insight-card" style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <i class="fas fa-chart-line" style="color:#16a34a;font-size:16px"></i>
+            <div style="font-size:14px;font-weight:700;color:#15803d">AI Pipeline Forecast</div>
+          </div>
+          <div id="pipeline-forecast">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+        <!-- Risk Alerts -->
+        <div class="stat-card" id="deal-risk-alerts">
+          <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px"><i class="fas fa-triangle-exclamation" style="color:#f59e0b;margin-right:6px"></i> AI Risk Alerts</div>
+          <div id="risk-alert-list">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- TAB 3: CUSTOMER HEALTH -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="tab-content" id="tab-customers">
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px">
+      <div>
+        <div style="margin-bottom:16px">
+          <div style="font-size:16px;font-weight:700;color:#111827">Customer Health Score</div>
+          <div style="font-size:13px;color:#64748b">AI theo dõi sức khỏe mối quan hệ & cảnh báo churn risk</div>
+        </div>
+        <div id="customer-health-list" style="display:flex;flex-direction:column;gap:14px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+      <div>
+        <div class="ai-insight-card" style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <i class="fas fa-shield-heart" style="color:#16a34a;font-size:16px"></i>
+            <div style="font-size:14px;font-weight:700;color:#15803d">Churn Prevention</div>
+          </div>
+          <div id="churn-insights" style="font-size:13px;color:#334155;line-height:1.6">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px"><i class="fas fa-face-smile" style="color:#16a34a;margin-right:6px"></i> Health Overview</div>
+          <div id="health-overview">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- TAB 4: SMART SUGGESTIONS -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="tab-content" id="tab-suggestions">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <!-- Email Draft -->
+      <div class="stat-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-envelope" style="color:#fff;font-size:14px"></i>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#111827">AI Email Draft</div>
+            <div style="font-size:12px;color:#64748b">Soạn email thông minh theo ngữ cảnh</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <select id="email-context" onchange="generateEmail()" style="width:100%;padding:9px 13px;border:1.5px solid #bbf7d0;border-radius:10px;font-size:13px;outline:none;background:#fafffe">
+            <option value="follow-up">Follow-up sau meeting</option>
+            <option value="proposal">Gửi báo giá</option>
+            <option value="renewal">Nhắc gia hạn hợp đồng</option>
+            <option value="intro">Giới thiệu sản phẩm mới</option>
+            <option value="thank">Cảm ơn sau deal</option>
+          </select>
+        </div>
+        <div id="email-draft" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;font-size:13px;color:#334155;line-height:1.7;min-height:200px;white-space:pre-wrap">
+          <!-- Rendered by JS -->
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn-primary" style="font-size:12px" onclick="showToastMsg('Email đã được copy!')"><i class="fas fa-copy"></i> Copy</button>
+          <button class="btn-secondary" style="font-size:12px" onclick="generateEmail()"><i class="fas fa-arrows-rotate"></i> Tạo lại</button>
+        </div>
+      </div>
+
+      <!-- IP Matching -->
+      <div class="stat-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#d97706);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-puzzle-piece" style="color:#fff;font-size:14px"></i>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#111827">AI IP Matching</div>
+            <div style="font-size:12px;color:#64748b">Gợi ý IP phù hợp cho từng khách hàng</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <select id="match-customer" onchange="generateIPMatch()" style="width:100%;padding:9px 13px;border:1.5px solid #bbf7d0;border-radius:10px;font-size:13px;outline:none;background:#fafffe">
+            <option value="0">Công ty ABC — Đồ chơi trẻ em</option>
+            <option value="1">Tập đoàn XYZ — Multi-industry</option>
+            <option value="2">Startup DEF — Digital content</option>
+          </select>
+        </div>
+        <div id="ip-match-result" style="display:flex;flex-direction:column;gap:10px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Anomaly Detection -->
+      <div class="stat-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ef4444,#dc2626);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-magnifying-glass-chart" style="color:#fff;font-size:14px"></i>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#111827">Royalty Anomaly Detection</div>
+            <div style="font-size:12px;color:#64748b">Phát hiện bất thường trong báo cáo royalty</div>
+          </div>
+        </div>
+        <div id="anomaly-list" style="display:flex;flex-direction:column;gap:10px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Contract Analysis -->
+      <div class="stat-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-file-contract" style="color:#fff;font-size:14px"></i>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#111827">AI Contract Analysis</div>
+            <div style="font-size:12px;color:#64748b">Phân tích rủi ro & so sánh điều khoản</div>
+          </div>
+        </div>
+        <div id="contract-analysis" style="display:flex;flex-direction:column;gap:10px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- TAB 5: MEETING PREP -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="tab-content" id="tab-meeting">
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#111827">AI Meeting Prep</div>
+            <div style="font-size:13px;color:#64748b">AI tổng hợp mọi thông tin bạn cần trước cuộc họp</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px">
+          <select id="meeting-select" onchange="generateMeetingPrep()" style="width:100%;padding:11px 14px;border:1.5px solid #bbf7d0;border-radius:12px;font-size:14px;font-weight:500;outline:none;background:#fff">
+            <option value="0">📅 10:00 — Họp với Công ty ABC về hợp đồng Q1</option>
+            <option value="1">📅 14:00 — Demo ERP cho Tập đoàn XYZ</option>
+            <option value="2">📅 16:30 — Follow-up Startup DEF</option>
+          </select>
+        </div>
+
+        <div id="meeting-prep-content" style="display:flex;flex-direction:column;gap:16px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <div>
+        <div class="ai-insight-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <i class="fas fa-lightbulb" style="color:#f59e0b;font-size:16px"></i>
+            <div style="font-size:14px;font-weight:700;color:#15803d">AI Talking Points</div>
+          </div>
+          <div id="talking-points" style="font-size:13px;color:#334155;line-height:1.6">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const leads = [
+  { id:1, name:'Trần Thị B', company:'Công ty GHI', email:'tranthib@email.com', source:'Website', value:20000000, status:'new', daysNoContact:5, interactions:1, responseRate:0 },
+  { id:2, name:'Phạm Văn C', company:'StarMedia', email:'phamvanc@gmail.com', source:'Giới thiệu', value:8000000, status:'contacted', daysNoContact:2, interactions:3, responseRate:80 },
+  { id:3, name:'Hoàng Minh D', company:'Cty JKL', email:'hoangd@jkl.vn', source:'Social', value:35000000, status:'qualified', daysNoContact:1, interactions:5, responseRate:90 },
+  { id:4, name:'Vũ Thu E', company:'', email:'vuthu@email.com', source:'Cold Call', value:5000000, status:'not_qualified', daysNoContact:15, interactions:1, responseRate:0 },
+  { id:5, name:'Đặng Văn F', company:'Tập đoàn MNO', email:'dangf@mno.com', source:'Sự kiện', value:80000000, status:'converted', daysNoContact:0, interactions:8, responseRate:95 },
+  { id:6, name:'Lý Thanh G', company:'VN Media Corp', email:'lyg@vnmedia.vn', source:'Website', value:45000000, status:'new', daysNoContact:1, interactions:0, responseRate:0 },
+  { id:7, name:'Ngô Quốc H', company:'K-Toys Int.', email:'ngoh@ktoys.co.kr', source:'Sự kiện', value:120000000, status:'contacted', daysNoContact:3, interactions:2, responseRate:60 },
+];
+
+const opportunities = [
+  { id:1, name:'Hợp đồng dịch vụ Q1', customer:'Công ty ABC', amount:50000000, probability:70, stage:'proposal', closeDate:'2026-03-31', daysInStage:12, avgStageDays:8, interactions:4, competitorPresent:false },
+  { id:2, name:'Triển khai hệ thống ERP', customer:'Tập đoàn XYZ', amount:120000000, probability:40, stage:'qualified', closeDate:'2026-04-30', daysInStage:5, avgStageDays:10, interactions:2, competitorPresent:true },
+  { id:3, name:'Gói bảo trì năm 2026', customer:'Nguyễn Văn A', amount:18000000, probability:90, stage:'negotiation', closeDate:'2026-02-28', daysInStage:8, avgStageDays:6, interactions:6, competitorPresent:false },
+  { id:4, name:'Dự án website thương mại', customer:'Startup DEF', amount:35000000, probability:60, stage:'contacted', closeDate:'2026-05-15', daysInStage:3, avgStageDays:5, interactions:1, competitorPresent:false },
+  { id:5, name:'Licensing Wolfoo Snack NA', customer:'FoodCo USA', amount:800000000, probability:45, stage:'negotiation', closeDate:'2026-06-30', daysInStage:20, avgStageDays:14, interactions:7, competitorPresent:true },
+];
+
+const customers = [
+  { id:1, name:'Công ty ABC', type:'business', value:50000000, lastContact:'2026-03-05', interactions:12, contracts:2, satisfaction:85, churnRisk:15 },
+  { id:2, name:'Nguyễn Văn A', type:'individual', value:15000000, lastContact:'2026-02-15', interactions:5, contracts:1, satisfaction:70, churnRisk:40 },
+  { id:3, name:'Tập đoàn XYZ', type:'business', value:0, lastContact:'2026-03-08', interactions:3, contracts:0, satisfaction:60, churnRisk:55 },
+  { id:4, name:'Lê Thị Hoa', type:'individual', value:8500000, lastContact:'2026-01-20', interactions:2, contracts:1, satisfaction:50, churnRisk:70 },
+  { id:5, name:'Startup DEF', type:'business', value:25000000, lastContact:'2026-03-02', interactions:4, contracts:0, satisfaction:75, churnRisk:25 },
+];
+
+const ipCatalog = [
+  { id:1, name:'Wolfoo', revenue:12500, matchScore:95, categories:'Toys, Apparel, F&B, Education' },
+  { id:2, name:'Doodles', revenue:3200, matchScore:78, categories:'Toys, Stationery, Digital Content' },
+  { id:3, name:'Fairy Tales', revenue:1800, matchScore:65, categories:'Publishing, Digital Content' },
+  { id:4, name:'Max Puppy Dog', revenue:950, matchScore:82, categories:'Toys, Apparel' },
+  { id:5, name:'Tiny Clay Mixer', revenue:720, matchScore:60, categories:'Toys, Education' },
+];
+
+// ============================================================
+// HELPERS
+// ============================================================
+function fmtMoney(n) { return new Intl.NumberFormat('vi-VN').format(n) + ' đ'; }
+function fmtM(n) { return (n/1e6).toFixed(0) + 'M'; }
+
+function showToastMsg(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  event.target.closest('.demo-tab').classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function scoreColor(s) {
+  if (s >= 80) return '#16a34a';
+  if (s >= 60) return '#f59e0b';
+  if (s >= 40) return '#f97316';
+  return '#ef4444';
+}
+
+function scoreLabel(s) {
+  if (s >= 80) return 'Hot 🔥';
+  if (s >= 60) return 'Warm';
+  if (s >= 40) return 'Cool';
+  return 'Cold ❄️';
+}
+
+function healthColor(s) {
+  if (s >= 70) return '#16a34a';
+  if (s >= 50) return '#f59e0b';
+  return '#ef4444';
+}
+
+function healthEmoji(s) {
+  if (s >= 80) return '💚';
+  if (s >= 60) return '💛';
+  if (s >= 40) return '🧡';
+  return '❤️‍🩹';
+}
+
+function makeScoreRing(score, size=52) {
+  const r = (size-8)/2;
+  const c = 2*Math.PI*r;
+  const offset = c - (score/100)*c;
+  const col = scoreColor(score);
+  return `<div class="score-ring" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="4"
+        stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+        style="transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1)"/>
+    </svg>
+    <span class="score-text" style="color:${col}">${score}</span>
+  </div>`;
+}
+
+// ============================================================
+// AI LEAD SCORING
+// ============================================================
+function computeLeadScore(lead) {
+  let score = 50; // base
+  // Source quality
+  if (lead.source === 'Giới thiệu') score += 15;
+  else if (lead.source === 'Sự kiện') score += 12;
+  else if (lead.source === 'Website') score += 8;
+  else if (lead.source === 'Social') score += 5;
+  // Value
+  if (lead.value >= 50000000) score += 15;
+  else if (lead.value >= 20000000) score += 10;
+  else if (lead.value >= 10000000) score += 5;
+  // Engagement
+  score += Math.min(lead.interactions * 4, 20);
+  score += Math.min(Math.floor(lead.responseRate / 10), 10);
+  // Recency penalty
+  if (lead.daysNoContact > 10) score -= 20;
+  else if (lead.daysNoContact > 5) score -= 10;
+  else if (lead.daysNoContact > 3) score -= 5;
+  // Company
+  if (lead.company && lead.company.length > 3) score += 5;
+  return Math.max(0, Math.min(100, score));
+}
+
+function getLeadAIReason(lead, score) {
+  const reasons = [];
+  if (lead.source === 'Giới thiệu') reasons.push('Nguồn "Giới thiệu" có tỷ lệ chuyển đổi cao nhất (35%)');
+  if (lead.source === 'Sự kiện') reasons.push('Lead từ sự kiện thường có intent rõ ràng');
+  if (lead.value >= 50000000) reasons.push('Giá trị deal lớn (>' + fmtM(lead.value) + ') — xứng đáng ưu tiên cao');
+  if (lead.interactions >= 4) reasons.push('Engagement cao với ' + lead.interactions + ' lần tương tác');
+  if (lead.responseRate >= 70) reasons.push('Tỷ lệ phản hồi ' + lead.responseRate + '% — dấu hiệu interest mạnh');
+  if (lead.daysNoContact > 5) reasons.push('⚠️ Đã ' + lead.daysNoContact + ' ngày không liên hệ — risk mất lead');
+  if (!lead.company) reasons.push('⚠️ Không có thông tin công ty — khó qualify');
+  return reasons;
+}
+
+function getLeadNextAction(lead, score) {
+  if (score >= 80) return { text:'Gọi điện ngay hôm nay', icon:'fa-phone', color:'#dc2626', bg:'#fef2f2' };
+  if (score >= 60) return { text:'Gửi email follow-up', icon:'fa-envelope', color:'#f59e0b', bg:'#fffbeb' };
+  if (score >= 40) return { text:'Thêm vào nurture campaign', icon:'fa-seedling', color:'#3b82f6', bg:'#eff6ff' };
+  return { text:'Đánh dấu review lại', icon:'fa-flag', color:'#94a3b8', bg:'#f8fafc' };
+}
+
+function renderLeadScoring() {
+  const scored = leads.map(l => ({ ...l, score: computeLeadScore(l) })).sort((a,b) => b.score - a.score);
+
+  let html = `<table style="width:100%;border-collapse:collapse">
+    <thead><tr style="background:#f0fdf4;border-bottom:2px solid #dcfce7">
+      <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase;letter-spacing:.5px">Lead</th>
+      <th style="padding:12px;text-align:center;font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase">AI Score</th>
+      <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase">Tiềm năng</th>
+      <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase">Gợi ý hành động</th>
+      <th style="padding:12px;text-align:right;font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase">Giá trị</th>
+    </tr></thead><tbody>`;
+
+  scored.forEach((l, idx) => {
+    const action = getLeadNextAction(l, l.score);
+    const bg = idx % 2 === 0 ? '#fff' : '#fafffe';
+    html += `<tr style="background:${bg};border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .15s" onmouseover="this.style.background='#f0fdf4'" onmouseout="this.style.background='${bg}'" onclick="showLeadInsight(${l.id})">
+      <td style="padding:12px 16px">
+        <div style="font-size:13.5px;font-weight:600;color:#111827">${l.name}</div>
+        <div style="font-size:11px;color:#64748b">${l.company || 'Cá nhân'} · ${l.source}</div>
+      </td>
+      <td style="padding:12px;text-align:center">${makeScoreRing(l.score, 44)}</td>
+      <td style="padding:12px">
+        <span class="badge" style="background:${scoreColor(l.score)}15;color:${scoreColor(l.score)};border:1px solid ${scoreColor(l.score)}33">${scoreLabel(l.score)}</span>
+      </td>
+      <td style="padding:12px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:${action.color};background:${action.bg};padding:5px 12px;border-radius:8px;width:fit-content">
+          <i class="fas ${action.icon}" style="font-size:11px"></i> ${action.text}
+        </div>
+      </td>
+      <td style="padding:12px;text-align:right;font-size:13px;font-weight:600;color:#16a34a">${fmtM(l.value)}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('lead-score-table').innerHTML = html;
+
+  // Score distribution
+  const hot = scored.filter(l => l.score >= 80).length;
+  const warm = scored.filter(l => l.score >= 60 && l.score < 80).length;
+  const cool = scored.filter(l => l.score >= 40 && l.score < 60).length;
+  const cold = scored.filter(l => l.score < 40).length;
+  const total = scored.length;
+
+  document.getElementById('score-distribution').innerHTML = [
+    { label:'Hot 🔥', count:hot, color:'#16a34a', pct:Math.round(hot/total*100) },
+    { label:'Warm', count:warm, color:'#f59e0b', pct:Math.round(warm/total*100) },
+    { label:'Cool', count:cool, color:'#f97316', pct:Math.round(cool/total*100) },
+    { label:'Cold ❄️', count:cold, color:'#ef4444', pct:Math.round(cold/total*100) },
+  ].map(d => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:60px;font-size:12px;font-weight:600;color:${d.color}">${d.label}</div>
+      <div style="flex:1">
+        <div class="pred-bar"><div class="pred-bar-fill" style="width:${d.pct}%;background:${d.color}"></div></div>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:#111827;width:30px;text-align:right">${d.count}</div>
+    </div>
+  `).join('');
+}
+
+function showLeadInsight(id) {
+  const lead = leads.find(l => l.id === id);
+  if (!lead) return;
+  const score = computeLeadScore(lead);
+  const reasons = getLeadAIReason(lead, score);
+  const action = getLeadNextAction(lead, score);
+
+  document.getElementById('lead-ai-detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #dcfce7">
+      ${makeScoreRing(score, 56)}
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#111827">${lead.name}</div>
+        <div style="font-size:12px;color:#64748b">${lead.company || 'Cá nhân'}</div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:#15803d;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Tại sao điểm ${score}/100?</div>
+    ${reasons.map(r => `<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;font-size:12.5px">
+      <span style="color:#16a34a;margin-top:2px">●</span>
+      <span>${r}</span>
+    </div>`).join('')}
+    <div style="margin-top:14px;padding:10px 14px;background:${action.bg};border-radius:10px;border:1px solid ${action.color}22">
+      <div style="font-size:11px;font-weight:700;color:${action.color};text-transform:uppercase;margin-bottom:4px">GỢI Ý HÀNH ĐỘNG</div>
+      <div style="font-size:13px;font-weight:600;color:#111827"><i class="fas ${action.icon}" style="color:${action.color};margin-right:6px"></i>${action.text}</div>
+    </div>
+  `;
+}
+
+function rescanLeads() {
+  showToastMsg('🔄 Đang chấm điểm lại với Gemini...');
+  setTimeout(() => {
+    renderLeadScoring();
+    showToastMsg('✅ Đã cập nhật AI Lead Score!');
+  }, 1500);
+}
+
+// ============================================================
+// DEAL PREDICTION
+// ============================================================
+function computeDealPrediction(opp) {
+  let pred = opp.probability;
+  // Stage velocity
+  if (opp.daysInStage > opp.avgStageDays * 1.5) pred -= 15;
+  else if (opp.daysInStage < opp.avgStageDays) pred += 5;
+  // Interactions
+  if (opp.interactions >= 5) pred += 10;
+  else if (opp.interactions <= 1) pred -= 10;
+  // Competitor
+  if (opp.competitorPresent) pred -= 10;
+  // Date pressure
+  const daysToClose = Math.floor((new Date(opp.closeDate) - new Date()) / 86400000);
+  if (daysToClose < 0) pred -= 20;
+  else if (daysToClose < 7) pred += 5;
+  return Math.max(5, Math.min(95, pred));
+}
+
+function getDealNextBestAction(opp, pred) {
+  const daysToClose = Math.floor((new Date(opp.closeDate) - new Date()) / 86400000);
+  if (daysToClose < 0) return { text:'Deal quá hạn — Escalate lên Manager ngay', icon:'fa-arrow-up', color:'#ef4444', type:'critical' };
+  if (opp.daysInStage > opp.avgStageDays * 1.5) return { text:`Deal bị stuck ${opp.daysInStage} ngày — Gửi offer đặc biệt hoặc lên lịch meeting`, icon:'fa-bolt', color:'#f97316', type:'warning' };
+  if (opp.competitorPresent && pred < 60) return { text:'Có đối thủ cạnh tranh — Highlight điểm mạnh IP, propose exclusive deal', icon:'fa-shield', color:'#8b5cf6', type:'strategic' };
+  if (opp.stage === 'proposal') return { text:'Follow up báo giá — Gọi điện hoặc hẹn gặp discuss', icon:'fa-phone', color:'#3b82f6', type:'action' };
+  if (opp.stage === 'negotiation' && pred >= 70) return { text:'Xác suất cao — Chuẩn bị hợp đồng & điều khoản', icon:'fa-file-signature', color:'#16a34a', type:'close' };
+  return { text:'Tiếp tục nurture — Maintain contact cadence', icon:'fa-arrows-rotate', color:'#64748b', type:'info' };
+}
+
+function renderDealPrediction() {
+  const deals = opportunities.map(o => ({ ...o, aiPred: computeDealPrediction(o) })).sort((a,b) => b.aiPred - a.aiPred);
+
+  document.getElementById('deal-cards').innerHTML = deals.map(d => {
+    const action = getDealNextBestAction(d, d.aiPred);
+    const daysToClose = Math.floor((new Date(d.closeDate) - new Date()) / 86400000);
+    const predColor = scoreColor(d.aiPred);
+    const velStatus = d.daysInStage > d.avgStageDays * 1.5 ? 'slow' : d.daysInStage < d.avgStageDays ? 'fast' : 'normal';
+    const velIcon = velStatus === 'slow' ? '🐢' : velStatus === 'fast' ? '🚀' : '→';
+    const velColor = velStatus === 'slow' ? '#ef4444' : velStatus === 'fast' ? '#16a34a' : '#64748b';
+
+    return `<div class="stat-card" style="border-left:4px solid ${predColor}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          ${makeScoreRing(d.aiPred, 50)}
+          <div>
+            <div style="font-size:14px;font-weight:700;color:#111827">${d.name}</div>
+            <div style="font-size:12px;color:#64748b">${d.customer} · Close: ${d.closeDate}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:800;color:#16a34a">${fmtM(d.amount)}</div>
+          <div style="font-size:11px;color:#64748b">Weighted: ${fmtM(d.amount * d.aiPred / 100)}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:12px">
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:6px">
+          <span style="font-size:14px">${velIcon}</span>
+          <div>
+            <div style="font-size:10px;color:#94a3b8;font-weight:600">VELOCITY</div>
+            <div style="font-size:12px;font-weight:600;color:${velColor}">${d.daysInStage}d / avg ${d.avgStageDays}d</div>
+          </div>
+        </div>
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:6px">
+          <span style="font-size:14px">📊</span>
+          <div>
+            <div style="font-size:10px;color:#94a3b8;font-weight:600">ORIGINAL vs AI</div>
+            <div style="font-size:12px;font-weight:600;color:#334155">${d.probability}% → <span style="color:${predColor}">${d.aiPred}%</span></div>
+          </div>
+        </div>
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:6px">
+          <span style="font-size:14px">${daysToClose < 0 ? '⚠️' : '📅'}</span>
+          <div>
+            <div style="font-size:10px;color:#94a3b8;font-weight:600">CLOSE IN</div>
+            <div style="font-size:12px;font-weight:600;color:${daysToClose < 0 ? '#ef4444' : '#334155'}">${daysToClose < 0 ? 'Quá hạn '+Math.abs(daysToClose)+'d' : daysToClose + ' ngày'}</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:${action.color}08;border:1px solid ${action.color}22;border-radius:10px">
+        <div style="width:28px;height:28px;border-radius:8px;background:${action.color}15;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fas ${action.icon}" style="color:${action.color};font-size:12px"></i>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;color:${action.color};text-transform:uppercase;letter-spacing:.3px">AI NEXT-BEST-ACTION</div>
+          <div style="font-size:12.5px;font-weight:500;color:#334155">${action.text}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Pipeline Forecast
+  const totalPipeline = deals.reduce((s,d) => s + d.amount, 0);
+  const weightedPipeline = deals.reduce((s,d) => s + d.amount * d.aiPred / 100, 0);
+  const highConfidence = deals.filter(d => d.aiPred >= 70).reduce((s,d) => s + d.amount, 0);
+
+  document.getElementById('pipeline-forecast').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">Tổng Pipeline</div>
+      <div style="font-size:24px;font-weight:800;color:#111827">${fmtM(totalPipeline)}</div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">Weighted (AI-adjusted)</div>
+      <div style="font-size:24px;font-weight:800;color:#16a34a">${fmtM(weightedPipeline)}</div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">High Confidence (>70%)</div>
+      <div style="font-size:24px;font-weight:800;color:#15803d">${fmtM(highConfidence)}</div>
+    </div>
+    <div style="padding:10px;background:#f0fdf4;border-radius:8px;font-size:12px;color:#15803d;display:flex;align-items:center;gap:6px">
+      <svg width="14" height="14" viewBox="0 0 28 28" fill="#16a34a"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+      Dự báo: ${fmtM(weightedPipeline)} có khả năng close trong Q1
+    </div>
+  `;
+
+  // Risk Alerts
+  const risks = deals.filter(d => d.aiPred < d.probability).map(d => ({
+    name: d.name,
+    drop: d.probability - d.aiPred,
+    reason: d.competitorPresent ? 'Có đối thủ cạnh tranh' : d.daysInStage > d.avgStageDays ? 'Chậm tiến độ' : 'Ít tương tác'
+  }));
+  document.getElementById('risk-alert-list').innerHTML = risks.length ? risks.map(r => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#fffbeb;border-radius:8px;margin-bottom:8px;border:1px solid #fde68a">
+      <div style="width:28px;height:28px;border-radius:8px;background:#fef3c7;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <i class="fas fa-arrow-trend-down" style="color:#d97706;font-size:12px"></i>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:12.5px;font-weight:600;color:#92400e">${r.name} <span style="color:#ef4444">-${r.drop}%</span></div>
+        <div style="font-size:11px;color:#b45309">${r.reason}</div>
+      </div>
+    </div>
+  `).join('') : '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:20px">Không có cảnh báo</div>';
+}
+
+// ============================================================
+// CUSTOMER HEALTH
+// ============================================================
+function renderCustomerHealth() {
+  const sorted = [...customers].sort((a,b) => a.satisfaction - b.satisfaction);
+
+  document.getElementById('customer-health-list').innerHTML = sorted.map(c => {
+    const daysSince = Math.floor((new Date() - new Date(c.lastContact)) / 86400000);
+    const hCol = healthColor(c.satisfaction);
+    const riskCol = c.churnRisk >= 50 ? '#ef4444' : c.churnRisk >= 30 ? '#f59e0b' : '#16a34a';
+
+    let suggestion = '';
+    if (c.churnRisk >= 60) suggestion = 'Gọi điện ngay — cần chăm sóc đặc biệt';
+    else if (c.churnRisk >= 40) suggestion = 'Gửi báo cáo hiệu quả licensing + đề xuất ưu đãi';
+    else if (daysSince > 20) suggestion = 'Lên lịch catch-up — đã lâu không liên hệ';
+    else suggestion = 'Maintain relationship — gửi newsletter / mời sự kiện';
+
+    return `<div class="stat-card" style="border-left:4px solid ${hCol}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          ${makeScoreRing(c.satisfaction, 50)}
+          <div>
+            <div style="font-size:14px;font-weight:700;color:#111827">${healthEmoji(c.satisfaction)} ${c.name}</div>
+            <div style="font-size:12px;color:#64748b">${c.type === 'business' ? '🏢 Doanh nghiệp' : '👤 Cá nhân'} · ${c.contracts} HĐ</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:#94a3b8;font-weight:600">CHURN RISK</div>
+          <div style="font-size:20px;font-weight:800;color:${riskCol}">${c.churnRisk}%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 10px;text-align:center">
+          <div style="font-size:10px;color:#94a3b8;font-weight:600">LIÊN HỆ GẦN NHẤT</div>
+          <div style="font-size:12px;font-weight:600;color:${daysSince > 20 ? '#ef4444' : '#334155'}">${daysSince} ngày trước</div>
+        </div>
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 10px;text-align:center">
+          <div style="font-size:10px;color:#94a3b8;font-weight:600">TƯƠNG TÁC</div>
+          <div style="font-size:12px;font-weight:600;color:#334155">${c.interactions} lần</div>
+        </div>
+        <div style="flex:1;background:#f8fafc;border-radius:8px;padding:8px 10px;text-align:center">
+          <div style="font-size:10px;color:#94a3b8;font-weight:600">GIÁ TRỊ</div>
+          <div style="font-size:12px;font-weight:600;color:#16a34a">${fmtM(c.value)}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:${hCol}08;border:1px solid ${hCol}22;border-radius:10px">
+        <svg width="14" height="14" viewBox="0 0 28 28" fill="${hCol}"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+        <div style="font-size:12.5px;font-weight:500;color:#334155">${suggestion}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Churn insights
+  const atRisk = customers.filter(c => c.churnRisk >= 40);
+  const totalValue = atRisk.reduce((s,c) => s + c.value, 0);
+  document.getElementById('churn-insights').innerHTML = `
+    <div style="font-size:22px;font-weight:800;color:#ef4444;margin-bottom:8px">${atRisk.length} khách hàng</div>
+    <div style="font-size:13px;margin-bottom:12px">có nguy cơ churn, tổng giá trị <strong style="color:#ef4444">${fmtM(totalValue)}</strong></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${atRisk.map(c => `<div style="display:flex;align-items:center;gap:8px;padding:8px;background:#fef2f2;border-radius:8px">
+        <div style="font-size:14px">${healthEmoji(c.satisfaction)}</div>
+        <div style="flex:1;font-size:12px;font-weight:600;color:#92400e">${c.name}</div>
+        <div style="font-size:12px;font-weight:700;color:#ef4444">${c.churnRisk}%</div>
+      </div>`).join('')}
+    </div>
+  `;
+
+  // Health overview
+  const healthy = customers.filter(c => c.satisfaction >= 70).length;
+  const warning = customers.filter(c => c.satisfaction >= 40 && c.satisfaction < 70).length;
+  const critical = customers.filter(c => c.satisfaction < 40).length;
+  document.getElementById('health-overview').innerHTML = [
+    { label:'💚 Tốt', count:healthy, color:'#16a34a', pct:Math.round(healthy/customers.length*100) },
+    { label:'💛 Cảnh báo', count:warning, color:'#f59e0b', pct:Math.round(warning/customers.length*100) },
+    { label:'❤️‍🩹 Nghiêm trọng', count:critical, color:'#ef4444', pct:Math.round(critical/customers.length*100) },
+  ].map(d => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:90px;font-size:12px;font-weight:600;color:${d.color}">${d.label}</div>
+      <div style="flex:1"><div class="pred-bar"><div class="pred-bar-fill" style="width:${d.pct}%;background:${d.color}"></div></div></div>
+      <div style="font-size:13px;font-weight:700;color:#111827;width:24px;text-align:right">${d.count}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// SMART SUGGESTIONS
+// ============================================================
+const emailTemplates = {
+  'follow-up': `Kính gửi [Tên khách hàng],
+
+Cảm ơn anh/chị đã dành thời gian cho buổi meeting vừa rồi. Tôi rất vui vì được trao đổi về [chủ đề].
+
+Theo như thảo luận, tôi xin gửi lại tóm tắt các điểm chính:
+• [Điểm 1 đã thống nhất]
+• [Điểm 2 cần follow-up]
+• Bước tiếp theo: [Action items]
+
+Nếu anh/chị có bất kỳ câu hỏi nào, xin đừng ngần ngại liên hệ.
+
+Trân trọng,
+[Tên bạn] — S-Connect`,
+
+  'proposal': `Kính gửi [Tên khách hàng],
+
+Dựa trên nhu cầu mà anh/chị đã chia sẻ, tôi xin gửi báo giá chi tiết cho giải pháp licensing IP [Tên IP].
+
+📋 Chi tiết báo giá:
+• IP: Wolfoo Character Series
+• Territory: [Khu vực]
+• Thời hạn: 24 tháng
+• Royalty rate: 8% Net Revenue
+• MG (Minimum Guarantee): [Số tiền]
+
+Điểm nổi bật: IP Wolfoo hiện đạt 50B+ views trên YouTube, giúp đối tác tăng nhận diện thương hiệu ngay lập tức.
+
+Tôi sẵn sàng arrange meeting để discuss chi tiết.
+
+Trân trọng,
+[Tên bạn] — S-Connect Licensing`,
+
+  'renewal': `Kính gửi [Tên đối tác],
+
+Hợp đồng licensing [Mã HĐ] giữa chúng ta sẽ hết hạn vào ngày [Ngày]. Nhân dịp này, tôi muốn gửi lời cảm ơn về sự hợp tác tuyệt vời trong thời gian qua.
+
+📊 Kết quả hợp tác:
+• Doanh thu reported: [Số tiền]
+• Tăng trưởng so với kỳ trước: +[X]%
+• [Thêm metrics tích cực]
+
+Tôi muốn thảo luận về việc gia hạn & mở rộng hợp tác. Chúng tôi đã chuẩn bị một số ưu đãi đặc biệt cho đối tác lâu dài.
+
+Anh/chị có thể arrange meeting tuần tới được không?
+
+Trân trọng,
+[Tên bạn] — S-Connect Licensing`,
+
+  'intro': `Kính gửi [Tên khách hàng],
+
+Tôi là [Tên] từ S-Connect — đơn vị quản lý và licensing các IP nội dung số hàng đầu Việt Nam.
+
+Chúng tôi vừa ra mắt các sản phẩm licensing mới rất phù hợp với ngành [Ngành] của quý công ty:
+
+🌟 Wolfoo Collection 2026 — 50B+ views, #1 Kids Content SEA
+🎨 Doodles Art Series — IP sáng tạo, target Gen Alpha
+📚 Fairy Tales Premium — Nội dung giáo dục, licensing xuất bản
+
+AI phân tích cho thấy ngành [Ngành] có tỷ lệ success 85% với IP Wolfoo. Tôi tin rằng đây sẽ là cơ hội tuyệt vời.
+
+Anh/chị có 15 phút để tôi giới thiệu chi tiết không?
+
+Trân trọng,
+[Tên bạn] — S-Connect Business Development`,
+
+  'thank': `Kính gửi [Tên khách hàng],
+
+Thay mặt đội ngũ S-Connect, tôi xin gửi lời cảm ơn chân thành vì đã tin tưởng lựa chọn hợp tác với chúng tôi!
+
+🎉 Hợp đồng [Tên deal] đã chính thức hoàn tất. Chúng tôi rất hào hứng bắt đầu hành trình này cùng quý công ty.
+
+Bước tiếp theo:
+• Team implementation sẽ liên hệ trong 48h
+• Brand guidelines & assets sẽ được gửi qua portal
+• Kickoff meeting: [Ngày dự kiến]
+
+Nếu cần hỗ trợ bất cứ lúc nào, anh/chị có thể liên hệ trực tiếp với tôi.
+
+Trân trọng & chúc hợp tác thành công!
+[Tên bạn] — S-Connect`
+};
+
+function generateEmail() {
+  const ctx = document.getElementById('email-context').value;
+  document.getElementById('email-draft').innerHTML = `<div style="animation:fadeIn .5s ease">${emailTemplates[ctx] || 'Chọn loại email...'}</div>`;
+}
+
+function generateIPMatch() {
+  const idx = parseInt(document.getElementById('match-customer').value);
+  const matchData = [
+    [ // Công ty ABC - Toys
+      { ip:'Wolfoo', score:95, reason:'Target audience trùng 95%, category Toys là thế mạnh #1, 50B+ views', territory:'SEA đã khai thác, đề xuất mở rộng EU' },
+      { ip:'Max Puppy Dog', score:82, reason:'Category Toys phù hợp, IP mới có tiềm năng tăng trưởng cao', territory:'Vietnam + APAC chưa khai thác' },
+      { ip:'Tiny Clay Mixer', score:60, reason:'Segment Toys + Education, audience overlap 60%', territory:'Vietnam' },
+    ],
+    [ // XYZ - Multi
+      { ip:'Wolfoo', score:88, reason:'IP flagship với reach rộng, phù hợp multi-category licensing', territory:'Global availability' },
+      { ip:'Doodles', score:75, reason:'IP creative, phù hợp stationery & digital content cho corporate', territory:'APAC' },
+      { ip:'Fairy Tales', score:70, reason:'Education segment phù hợp với CSR strategy của XYZ', territory:'Vietnam + USA' },
+    ],
+    [ // Startup DEF - Digital
+      { ip:'Doodles', score:85, reason:'Digital-first IP, content dễ adapt cho platform/app', territory:'Vietnam + APAC' },
+      { ip:'Fairy Tales', score:78, reason:'Digital content licensing có ROI cao cho startup', territory:'Vietnam' },
+      { ip:'Wolfoo', score:72, reason:'Content library khổng lồ, dễ integrate vào digital platform', territory:'Available globally' },
+    ],
+  ];
+
+  const matches = matchData[idx] || matchData[0];
+  document.getElementById('ip-match-result').innerHTML = matches.map((m,i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:14px;background:${i===0?'#f0fdf4':'#f8fafc'};border-radius:12px;border:1px solid ${i===0?'#bbf7d0':'#e2e8f0'}">
+      ${makeScoreRing(m.score, 44)}
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <span style="font-size:14px;font-weight:700;color:#111827">${m.ip}</span>
+          ${i === 0 ? '<span class="badge" style="background:#dcfce7;color:#16a34a;font-size:10px">Best Match</span>' : ''}
+        </div>
+        <div style="font-size:12px;color:#64748b;line-height:1.5">${m.reason}</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px"><i class="fas fa-globe" style="margin-right:4px"></i>${m.territory}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAnomalies() {
+  const anomalies = [
+    { contract:'LIC-2025-002', partner:'Apparel Partner', issue:'Royalty Q4 giảm 40% nhưng view count tăng 15%', severity:'high', suggestion:'Yêu cầu audit chi tiết báo cáo doanh thu — possible under-reporting' },
+    { contract:'LIC-2025-001', partner:'Toy Partner SEA', issue:'Q1/2026 quá hạn 15 ngày chưa khai báo', severity:'critical', suggestion:'Gửi reminder chính thức + escalate nếu không phản hồi trong 48h' },
+    { contract:'LIC-2025-003', partner:'Stationery Partner', issue:'MG thấp hơn 25% so với benchmark cùng ngành', severity:'medium', suggestion:'Đàm phán điều chỉnh MG khi gia hạn, tham chiếu market rate' },
+  ];
+
+  document.getElementById('anomaly-list').innerHTML = anomalies.map(a => {
+    const sevCol = a.severity === 'critical' ? '#ef4444' : a.severity === 'high' ? '#f97316' : '#f59e0b';
+    const sevBg = a.severity === 'critical' ? '#fef2f2' : a.severity === 'high' ? '#fff7ed' : '#fffbeb';
+    const sevLabel = a.severity === 'critical' ? 'CRITICAL' : a.severity === 'high' ? 'HIGH' : 'MEDIUM';
+    return `<div style="padding:14px;background:${sevBg};border-radius:12px;border:1px solid ${sevCol}22">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:700;color:#111827">${a.contract}</span>
+        <span class="badge" style="background:${sevCol}15;color:${sevCol};font-size:10px">${sevLabel}</span>
+      </div>
+      <div style="font-size:12.5px;color:#334155;margin-bottom:8px"><i class="fas fa-triangle-exclamation" style="color:${sevCol};margin-right:6px"></i>${a.issue}</div>
+      <div style="font-size:12px;color:#15803d;display:flex;align-items:flex-start;gap:6px;padding:8px;background:rgba(255,255,255,.6);border-radius:8px">
+        <svg width="12" height="12" viewBox="0 0 28 28" fill="#16a34a" style="margin-top:2px;flex-shrink:0"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+        ${a.suggestion}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderContractAnalysis() {
+  const analyses = [
+    { code:'LIC-2026-001', risk:'medium', insights:['Royalty rate 6% thấp hơn market avg 8%','Territory rộng (USA+Canada) nhưng MG chỉ 800M — đề xuất 1.2B','Thời hạn 2 năm OK, nhưng thiếu auto-renewal clause'], suggestion:'Đàm phán tăng MG hoặc thêm performance escalation clause' },
+    { code:'LIC-2026-002', risk:'low', insights:['Royalty rate 12% cao — phù hợp publishing segment','Territory hẹp (VN only) — giảm risk','MG 100M reasonable cho market size'], suggestion:'Có thể tiến hành ký, recommend thêm clause digital rights' },
+  ];
+
+  document.getElementById('contract-analysis').innerHTML = analyses.map(a => {
+    const riskCol = a.risk === 'high' ? '#ef4444' : a.risk === 'medium' ? '#f59e0b' : '#16a34a';
+    return `<div style="padding:14px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:14px;font-weight:700;color:#111827"><i class="fas fa-file-contract" style="color:#8b5cf6;margin-right:6px"></i>${a.code}</span>
+        <span class="badge" style="background:${riskCol}15;color:${riskCol}">Risk: ${a.risk.toUpperCase()}</span>
+      </div>
+      ${a.insights.map(i => `<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;font-size:12px;color:#334155"><span style="color:#8b5cf6">●</span>${i}</div>`).join('')}
+      <div style="margin-top:10px;padding:8px 12px;background:#f0fdf4;border-radius:8px;font-size:12px;color:#15803d;display:flex;align-items:flex-start;gap:6px">
+        <svg width="12" height="12" viewBox="0 0 28 28" fill="#16a34a" style="margin-top:2px;flex-shrink:0"><path d="M14 0C14 7.732 7.732 14 0 14c7.732 0 14 6.268 14 14 0-7.732 6.268-14 14-14C20.268 14 14 7.732 14 0Z"/></svg>
+        ${a.suggestion}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// MEETING PREP
+// ============================================================
+function generateMeetingPrep() {
+  const idx = parseInt(document.getElementById('meeting-select').value);
+  const preps = [
+    { // ABC
+      customer:'Công ty ABC',
+      sections:[
+        { title:'📊 Tổng quan khách hàng', content:'Khách hàng lâu năm, 2 hợp đồng active, tổng giá trị 50M VND. Health score: 85% — mối quan hệ tốt. Lần liên hệ gần nhất: 5 ngày trước.' },
+        { title:'🎯 Deal đang chạy', content:'Hợp đồng dịch vụ Q1 — Stage: Báo giá, Giá trị: 50M, AI Prediction: 75%. KH đã OK giá, đang xem xét điều khoản bảo hành.' },
+        { title:'📝 Lịch sử tương tác gần đây', content:'• 27/02 — Gọi điện: KH đồng ý giá, cần xem bảo hành\n• 24/02 — Email: KH phản hồi OK, hỏi thêm warranty\n• 20/02 — Gửi báo giá: Đã gửi, chờ phản hồi' },
+        { title:'⚡ Key Points cần address', content:'• Điều khoản bảo hành — KH đang concern\n• Timeline triển khai Q1 — còn 21 ngày\n• Upsell opportunity: Gói bảo trì kèm theo' },
+      ],
+      talkingPoints: [
+        'Mở đầu: Nhắc lại consensus từ lần meeting trước — giá đã OK',
+        'Address bảo hành: Prepare 2 gói (standard 12 tháng + premium 24 tháng)',
+        'Tạo urgency: Q1 chỉ còn 21 ngày, cần ký trước 20/03 để kịp timeline',
+        'Upsell: Giới thiệu gói maintenance combo — discount 15% nếu bundle',
+        'Close: Đề xuất ký digital ngay trong meeting nếu KH agree terms',
+      ]
+    },
+    { // XYZ
+      customer:'Tập đoàn XYZ',
+      sections:[
+        { title:'📊 Tổng quan', content:'Tập đoàn lớn, prospect. Health score: 60% — cần chăm sóc. 3 lần tương tác. Chưa có HĐ.' },
+        { title:'🎯 Deal', content:'ERP System — Stage: Qualified, 120M VND, AI: 45%. ⚠️ Có competitor. Demo đã thành công.' },
+        { title:'📝 Lịch sử', content:'• 26/02 — Meeting demo: Thành công, yêu cầu báo giá chi tiết' },
+        { title:'⚡ Key Points', content:'• KH yêu cầu pricing per-module\n• Competitor intelligence needed\n• Decision maker: CTO + CFO' },
+      ],
+      talkingPoints: [
+        'Demo recap: Highlight tính năng reporting mà KH impressed nhất',
+        'Pricing strategy: Prepare modular pricing + bundle discount',
+        'Competitive advantage: Focus vào customization + local support',
+        'Stakeholder mapping: Identify CFO concerns (budget) vs CTO (tech)',
+        'Next step: Propose POC (proof of concept) 30 ngày miễn phí',
+      ]
+    },
+    { // DEF
+      customer:'Startup DEF',
+      sections:[
+        { title:'📊 Tổng quan', content:'Startup, prospect. 4 interactions. Tiềm năng trung bình.' },
+        { title:'🎯 Deal', content:'Website thương mại — Stage: Contacted, 35M, AI: 55%. KH chờ duyệt budget.' },
+        { title:'📝 Lịch sử', content:'• 24/02 — Ghi chú: KH chờ duyệt ngân sách nội bộ' },
+        { title:'⚡ Key Points', content:'• Budget approval status?\n• Timeline expectations\n• Technical requirements clarity' },
+      ],
+      talkingPoints: [
+        'Check budget status — gentle follow-up',
+        'Offer flexible payment terms nếu budget tight',
+        'Show ROI calculator — justify investment',
+        'Propose phased approach — MVP first, then scale',
+      ]
+    }
+  ];
+
+  const prep = preps[idx];
+  document.getElementById('meeting-prep-content').innerHTML = prep.sections.map(s => `
+    <div class="stat-card" style="padding:16px">
+      <div style="font-size:14px;font-weight:700;color:#111827;margin-bottom:10px">${s.title}</div>
+      <div style="font-size:13px;color:#334155;line-height:1.6;white-space:pre-wrap">${s.content}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('talking-points').innerHTML = prep.talkingPoints.map((p,i) => `
+    <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px">
+      <div style="width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#4ade80);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0">${i+1}</div>
+      <div style="font-size:12.5px;color:#334155;line-height:1.5">${p}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// PROACTIVE CARDS
+// ============================================================
+function renderProactiveCards() {
+  const cards = [
+    { icon:'fa-phone-volume', color:'#ef4444', bg:'#fef2f2', border:'#fecaca', title:'Gọi Lê Thị Hoa', desc:'Churn risk 70% — đã 49 ngày không liên hệ', type:'urgent' },
+    { icon:'fa-file-signature', color:'#f97316', bg:'#fff7ed', border:'#fed7aa', title:'Chốt deal Q1 ABC', desc:'AI prediction 75%, chỉ còn 21 ngày', type:'deal' },
+    { icon:'fa-bell', color:'#f59e0b', bg:'#fffbeb', border:'#fde68a', title:'Royalty quá hạn', desc:'LIC-2025-002: Q1/2026 quá hạn 15 ngày', type:'royalty' },
+    { icon:'fa-user-plus', color:'#3b82f6', bg:'#eff6ff', border:'#bfdbfe', title:'Lead mới Hot 🔥', desc:'Lý Thanh G (VN Media) — Score 73', type:'lead' },
+    { icon:'fa-handshake', color:'#16a34a', bg:'#f0fdf4', border:'#bbf7d0', title:'Meeting 10:00', desc:'Công ty ABC — prep sẵn talking points', type:'meeting' },
+  ];
+
+  document.getElementById('proactive-cards').innerHTML = cards.map(c => `
+    <div style="background:${c.bg};border:1px solid ${c.border};border-radius:14px;padding:14px;cursor:pointer;transition:all .25s" onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 20px ${c.color}22'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div style="width:30px;height:30px;border-radius:8px;background:${c.color}15;display:flex;align-items:center;justify-content:center">
+          <i class="fas ${c.icon}" style="color:${c.color};font-size:13px"></i>
+        </div>
+        ${c.type === 'urgent' ? '<span class="badge" style="background:#ef4444;color:#fff;font-size:9px;padding:2px 6px">URGENT</span>' : ''}
+      </div>
+      <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:4px">${c.title}</div>
+      <div style="font-size:11px;color:#64748b;line-height:1.4">${c.desc}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  const now = new Date();
+  document.getElementById('update-time').textContent = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+  renderProactiveCards();
+  renderLeadScoring();
+  renderDealPrediction();
+  renderCustomerHealth();
+  generateEmail();
+  generateIPMatch();
+  renderAnomalies();
+  renderContractAnalysis();
+  generateMeetingPrep();
+}
+
+init();
+</script>
+
+</body>
+</html>
