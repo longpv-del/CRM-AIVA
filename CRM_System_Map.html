@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVA CRM — System Map</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:#fafbfc;color:#1e293b;overflow:hidden;height:100vh}
+
+/* ── TOP BAR ── */
+.topbar{height:56px;background:#fff;border-bottom:1px solid #e8ecf0;display:flex;align-items:center;padding:0 24px;gap:16px;z-index:100;position:relative}
+.topbar .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;color:#16a34a}
+.topbar .logo i{font-size:18px}
+.topbar .sep{width:1px;height:24px;background:#e2e8f0}
+.topbar .view-toggle{display:flex;background:#f1f5f9;border-radius:8px;padding:3px}
+.topbar .vt-btn{padding:6px 14px;border:none;background:transparent;border-radius:6px;font-size:12px;font-weight:600;color:#64748b;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.topbar .vt-btn.active{background:#fff;color:#16a34a;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.topbar .vt-btn:hover:not(.active){color:#1e293b}
+.topbar .legend{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:11px;color:#94a3b8}
+.topbar .legend .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.topbar .hint{font-size:11px;color:#94a3b8;font-style:italic}
+
+/* ── MAIN LAYOUT ── */
+.main-wrap{display:flex;height:calc(100vh - 56px)}
+
+/* ── CANVAS (NODE MAP) ── */
+.canvas{flex:1;position:relative;overflow:hidden;background:#fafbfc}
+.canvas svg.conn-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.canvas svg.conn-layer path{fill:none;stroke-width:1.5;opacity:0;transition:opacity .3s}
+.canvas svg.conn-layer path.visible{opacity:.5}
+.canvas svg.conn-layer path.highlighted{opacity:1;stroke-width:2.5}
+
+/* ── MODULE NODES ── */
+.node{position:absolute;z-index:10;cursor:pointer;transition:all .3s ease}
+.node:hover{z-index:20}
+.node:hover .node-card{box-shadow:0 8px 30px rgba(0,0,0,.12);transform:translateY(-2px)}
+.node .node-card{background:#fff;border-radius:14px;padding:14px 16px;border:2px solid #e8ecf0;
+  box-shadow:0 1px 4px rgba(0,0,0,.04);transition:all .3s;min-width:150px;text-align:center}
+.node.selected .node-card{border-color:#16a34a;box-shadow:0 0 0 4px #dcfce7,0 8px 30px rgba(22,163,74,.15)}
+.node.dimmed .node-card{opacity:.35;transform:scale(.95)}
+.node .n-icon{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:#fff;margin-bottom:8px}
+.node .n-name{font-size:12px;font-weight:700;color:#1e293b;margin-bottom:2px}
+.node .n-desc{font-size:10px;color:#94a3b8;line-height:1.4;max-width:140px;margin:0 auto}
+.node .n-ai{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;
+  font-size:8px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.node .n-conn-count{font-size:9px;color:#cbd5e1;margin-top:4px}
+
+/* ── GROUP ZONES ── */
+.group-zone{position:absolute;border-radius:16px;border:1.5px dashed;opacity:.3;pointer-events:none;z-index:0}
+.group-zone .gz-label{position:absolute;top:-10px;left:16px;background:#fafbfc;padding:0 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+
+/* ── SIDEBAR ── */
+.sidebar{width:0;overflow:hidden;background:#fff;border-left:1px solid #e8ecf0;transition:width .3s ease;flex-shrink:0;z-index:50}
+.sidebar.open{width:360px}
+.sidebar-inner{width:360px;height:100%;overflow-y:auto;padding:0}
+
+.sb-header{padding:20px 20px 16px;border-bottom:1px solid #f1f5f9}
+.sb-close{position:absolute;top:16px;right:16px;background:none;border:none;font-size:16px;color:#94a3b8;cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.sb-close:hover{background:#f1f5f9;color:#1e293b}
+.sb-header .sb-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;margin-bottom:12px}
+.sb-header h3{font-size:16px;font-weight:800}
+.sb-header p{font-size:12px;color:#64748b;margin-top:4px;line-height:1.5}
+
+.sb-section{padding:14px 20px;border-bottom:1px solid #f8fafc}
+.sb-section h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#94a3b8;margin-bottom:10px}
+.sb-feat{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:12px;color:#475569;line-height:1.5}
+.sb-feat i{color:#16a34a;font-size:8px;margin-top:5px;flex-shrink:0}
+
+.sb-conn{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;cursor:pointer;border-radius:6px;padding:5px 8px;margin:0 -8px;transition:background .15s}
+.sb-conn:hover{background:#f0fdf4}
+.sb-conn .c-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sb-conn .c-target{font-weight:600;color:#1e293b}
+.sb-conn .c-label{color:#94a3b8;font-size:10px}
+
+.sb-ai-box{background:#f0fdf4;border:1px solid #dcfce7;border-radius:10px;padding:12px;margin-top:4px}
+.sb-ai-box .ai-head{font-size:11px;font-weight:700;color:#16a34a;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.sb-ai-item{font-size:11px;color:#475569;padding:3px 0 3px 12px;position:relative;line-height:1.5}
+.sb-ai-item::before{content:'';position:absolute;left:2px;top:10px;width:4px;height:4px;border-radius:50%;background:#16a34a}
+
+/* ── WORKFLOW VIEW ── */
+.wf-container{padding:32px;max-width:1100px;margin:0 auto;overflow-y:auto;height:100%}
+.wf-block{margin-bottom:28px;background:#fff;border-radius:14px;padding:20px 24px;border:1px solid #e8ecf0}
+.wf-title{font-size:14px;font-weight:700;color:#1e293b;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.wf-title i{color:#16a34a}
+.wf-track{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.wf-step{background:#f8fafc;border-radius:10px;padding:12px 16px;text-align:center;border:1.5px solid #e8ecf0;min-width:120px;transition:all .2s;position:relative}
+.wf-step:hover{border-color:#16a34a;background:#f0fdf4}
+.wf-step .ws-icon{font-size:22px;margin-bottom:4px}
+.wf-step .ws-name{font-size:11px;font-weight:700}
+.wf-step .ws-sub{font-size:10px;color:#94a3b8;margin-top:2px}
+.wf-step .ws-ai{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:#16a34a;font-weight:600;margin-top:6px;background:#f0fdf4;padding:2px 6px;border-radius:4px;border:1px solid #dcfce7}
+.wf-arrow{padding:0 8px;color:#cbd5e1;font-size:14px;font-weight:700}
+.wf-arrow.reject{color:#ef4444}
+.wf-branch{border-color:#fecaca;background:#fff5f5}
+.wf-branch .ws-name{color:#ef4444}
+
+/* ── EMPTY HINT ── */
+.empty-hint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#fff;padding:8px 16px;border-radius:8px;
+  font-size:12px;color:#94a3b8;border:1px solid #e8ecf0;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;align-items:center;gap:8px;z-index:5}
+.empty-hint i{color:#16a34a}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo"><i class="fas fa-diagram-project"></i> AIVA CRM</div>
+  <div class="sep"></div>
+  <div class="view-toggle">
+    <button class="vt-btn active" onclick="setView('map')"><i class="fas fa-circle-nodes"></i> B\u1ea3n \u0111\u1ed3</button>
+    <button class="vt-btn" onclick="setView('workflow')"><i class="fas fa-route"></i> Lu\u1ed3ng nghi\u1ec7p v\u1ee5</button>
+  </div>
+  <div class="legend" id="legend">
+    <span><span class="dot" style="background:#f59e0b"></span>D\u1eef li\u1ec7u</span>
+    <span><span class="dot" style="background:#ec4899"></span>H\u00e0nh \u0111\u1ed9ng</span>
+    <span><span class="dot" style="background:#16a34a"></span>AI</span>
+  </div>
+  <div class="hint">Click v\u00e0o module \u0111\u1ec3 xem chi ti\u1ebft</div>
+</div>
+
+<div class="main-wrap">
+  <div class="canvas" id="canvas">
+    <svg class="conn-layer" id="connSvg"></svg>
+    <div id="nodesContainer"></div>
+    <div id="groupZones"></div>
+    <div class="empty-hint" id="emptyHint"><i class="fas fa-hand-pointer"></i> Ch\u1ecdn m\u1ed9t module \u0111\u1ec3 xem t\u00ednh n\u0103ng, li\u00ean k\u1ebft & AI</div>
+  </div>
+  <div class="sidebar" id="sidebar"><div class="sidebar-inner" id="sidebarInner"></div></div>
+</div>
+
+<!-- WORKFLOW OVERLAY -->
+<div id="wfOverlay" style="display:none;position:absolute;top:56px;left:0;right:0;bottom:0;background:#fafbfc;z-index:80"></div>
+
+<script>
+// ══════════════════════════════════════
+// DATA
+// ══════════════════════════════════════
+const modules = [
+  { id:'dashboard', name:'Dashboard', group:'overview', icon:'fa-gauge-high', color:'#16a34a',
+    desc:'T\u1ed5ng quan KPI, bi\u1ec3u \u0111\u1ed3, action center',
+    features:['4 KPI Cards (KH, Lead, Pipeline, T\u01b0\u01a1ng t\u00e1c)','Bi\u1ec3u \u0111\u1ed3 doanh thu & pipeline','Action Center theo role','AI Proactive Banner: 5 h\u00e0nh \u0111\u1ed9ng \u01b0u ti\u00ean'],
+    ai:['Proactive Cards t\u1eeb d\u1eef li\u1ec7u th\u1ef1c','Churn risk \u2192 G\u1ecdi KH','Hot deal \u2192 Push close','Overdue royalty \u2192 Thu h\u1ed3i'],
+    connections:[
+      {to:'customers',type:'data',label:'\u0110\u1ebfm t\u1ed5ng KH'},
+      {to:'leads',type:'data',label:'\u0110\u1ebfm leads c\u1ea7n x\u1eed l\u00fd'},
+      {to:'opportunities',type:'data',label:'Pipeline value'},
+      {to:'interactions',type:'data',label:'T\u01b0\u01a1ng t\u00e1c g\u1ea7n \u0111\u00e2y'},
+      {to:'ai-insights',type:'trigger',label:'Xem AI Insights'},
+    ]},
+  { id:'customers', name:'Kh\u00e1ch h\u00e0ng', group:'crm', icon:'fa-address-book', color:'#3b82f6',
+    desc:'Danh s\u00e1ch KH, Health Score, CRUD',
+    features:['Smart Action Banner','B\u1ea3ng KH: 8 c\u1ed9t + Health badge','L\u1ecdc: t\u00ean, tr\u1ea1ng th\u00e1i, BU','CRUD modal v\u1edbi AI G\u1ee3i \u00fd','Scope filter theo RBAC'],
+    ai:['Health Score badge (0-100)','AI G\u1ee3i \u00fd: s\u1ea3n ph\u1ea9m, BU, type','Next-action m\u1ed7i d\u00f2ng','Churn risk khi Health < 40'],
+    connections:[
+      {to:'customer360',type:'trigger',label:'Click \u2192 360\u00b0'},
+      {to:'opportunities',type:'data',label:'Deals c\u1ee7a KH'},
+      {to:'interactions',type:'data',label:'L\u1ecbch s\u1eed t\u01b0\u01a1ng t\u00e1c'},
+      {to:'contracts',type:'data',label:'H\u1ee3p \u0111\u1ed3ng licensing'},
+    ]},
+  { id:'customer360', name:'Customer 360', group:'crm', icon:'fa-street-view', color:'#8b5cf6',
+    desc:'H\u1ed3 s\u01a1 360\u00b0: timeline, deals, contracts',
+    features:['Header: avatar, Health Score','Tab T\u1ed5ng quan + Timeline','Tab C\u01a1 h\u1ed9i / H\u1ee3p \u0111\u1ed3ng / T\u01b0\u01a1ng t\u00e1c','N\u00fat g\u1ecdi/email nhanh'],
+    ai:['Health + Churn tr\u00ean header','Next-action banner'],
+    connections:[
+      {to:'customers',type:'trigger',label:'Quay l\u1ea1i danh s\u00e1ch'},
+      {to:'opportunities',type:'data',label:'Deals c\u1ee7a KH'},
+      {to:'contracts',type:'data',label:'H\u0110 licensing'},
+      {to:'interactions',type:'data',label:'L\u1ecbch s\u1eed t\u01b0\u01a1ng t\u00e1c'},
+    ]},
+  { id:'leads', name:'Leads', group:'crm', icon:'fa-user-tag', color:'#f59e0b',
+    desc:'Lead pipeline, rating, AI scoring',
+    features:['B\u1ea3ng: t\u00ean, rating, AI Score','Status: New\u2192Contacted\u2192Qualified\u2192Converted','Lead Detail: 4 tab','Bulk Import CSV','Convert \u2192 Customer + Opportunity'],
+    ai:['AI Score t\u1ef1 \u0111\u1ed9ng (0-100)','AI G\u1ee3i \u00fd: source, value, approach','Duplicate detection','Urgency per lead'],
+    connections:[
+      {to:'customers',type:'trigger',label:'Convert \u2192 Customer'},
+      {to:'opportunities',type:'trigger',label:'Convert \u2192 Opportunity'},
+      {to:'interactions',type:'data',label:'T\u01b0\u01a1ng t\u00e1c v\u1edbi lead'},
+    ]},
+  { id:'opportunities', name:'C\u01a1 h\u1ed9i', group:'sales', icon:'fa-rocket', color:'#f97316',
+    desc:'Pipeline Kanban 7 stage, probability',
+    features:['Kanban Board 7 c\u1ed9t k\u00e9o th\u1ea3','List View chi ti\u1ebft','Opportunity Detail + notes','Pipeline Value realtime','Urgency color coding'],
+    ai:['Deal Prediction: x\u00e1c su\u1ea5t AI','AI G\u1ee3i \u00fd: probability, date, size','Risk per deal','Win benchmark by stage'],
+    connections:[
+      {to:'customers',type:'data',label:'G\u1eafn v\u1edbi KH'},
+      {to:'interactions',type:'data',label:'Meeting/call cho deal'},
+      {to:'contracts',type:'trigger',label:'Won \u2192 t\u1ea1o H\u0110'},
+    ]},
+  { id:'interactions', name:'T\u01b0\u01a1ng t\u00e1c', group:'sales', icon:'fa-comments', color:'#06b6d4',
+    desc:'Call/Email/Meeting, follow-up tracking',
+    features:['Interaction Cards grid','Filter: All/Call/Email/Meeting','Follow-up datetime','Auto-link KH/Lead','Reminder t\u1ef1 \u0111\u1ed9ng'],
+    ai:['AI G\u1ee3i \u00fd: type, talking points','Engagement Score','Best time to contact'],
+    connections:[
+      {to:'customers',type:'data',label:'G\u1eafn v\u1edbi KH'},
+      {to:'leads',type:'data',label:'G\u1eafn v\u1edbi Lead'},
+      {to:'opportunities',type:'data',label:'Context cho deal'},
+    ]},
+  { id:'ip-catalog', name:'Danh m\u1ee5c IP', group:'ip', icon:'fa-star', color:'#ec4899',
+    desc:'T\u00e0i s\u1ea3n IP: characters, brands, games',
+    features:['IP Card Grid','Brand color m\u1ed7i IP','Status: Active/Dev/Archived','Territory & Category','Revenue t\u00edch l\u0169y'],
+    ai:['IP Matching: suggest cho KH','Performance analysis','Exploitation warning'],
+    connections:[
+      {to:'contracts',type:'data',label:'IP \u0111\u01b0\u1ee3c c\u1ea5p ph\u00e9p'},
+      {to:'royalty',type:'data',label:'Revenue t\u1eeb royalty'},
+      {to:'ip-dashboard',type:'data',label:'Analytics'},
+    ]},
+  { id:'contracts', name:'H\u1ee3p \u0111\u1ed3ng', group:'ip', icon:'fa-file-contract', color:'#7c3aed',
+    desc:'Licensing contracts, ph\u00ea duy\u1ec7t 5 b\u01b0\u1edbc',
+    features:['Contract Table','Stepper: Draft\u2192Review\u2192Legal\u2192Approved\u2192Active','Reject \u2192 Draft + l\u00fd do','Audit log','Expiration alerts 30 ng\u00e0y'],
+    ai:['AI G\u1ee3i \u00fd: rate, MG, territory','Contract risk analysis','Duration assessment'],
+    connections:[
+      {to:'customers',type:'data',label:'Partner = Customer'},
+      {to:'ip-catalog',type:'data',label:'IP \u0111\u01b0\u1ee3c c\u1ea5p ph\u00e9p'},
+      {to:'royalty',type:'trigger',label:'Active \u2192 thu royalty'},
+    ]},
+  { id:'royalty', name:'Royalty', group:'ip', icon:'fa-coins', color:'#ca8a04',
+    desc:'Thu royalty: 5 tr\u1ea1ng th\u00e1i, anomaly detection',
+    features:['Royalty Table: period, revenue, amount','Status: Pending\u2192Reported\u2192Invoiced\u2192Paid','Overdue tracking & alerts','Filter theo period/status'],
+    ai:['Anomaly Detection','MG threshold check','Revenue trend comparison'],
+    connections:[
+      {to:'contracts',type:'data',label:'G\u1eafn v\u1edbi H\u0110'},
+      {to:'ip-catalog',type:'data',label:'Revenue cho IP'},
+      {to:'ip-dashboard',type:'data',label:'Royalty trends'},
+    ]},
+  { id:'ip-dashboard', name:'IP Dashboard', group:'ip', icon:'fa-chart-pie', color:'#059669',
+    desc:'Analytics: revenue, territory, trends',
+    features:['5 KPI Cards','Revenue by IP (Bar)','Royalty Trend (Line)','Territory & Category (Pie)','Contract Status (Doughnut)'],
+    ai:['Performance insights','Underperform detection','Territory expansion'],
+    connections:[
+      {to:'ip-catalog',type:'data',label:'D\u1eef li\u1ec7u IP'},
+      {to:'contracts',type:'data',label:'D\u1eef li\u1ec7u H\u0110'},
+      {to:'royalty',type:'data',label:'D\u1eef li\u1ec7u royalty'},
+    ]},
+  { id:'ai-insights', name:'AI Insights', group:'ai', icon:'fa-wand-magic-sparkles', color:'#16a34a',
+    desc:'7 AI modules: scoring, prediction, health...',
+    features:['Lead Scoring (0-100)','Deal Prediction','Customer Health + Churn','Email Draft (5 templates)','IP Matching','Anomaly Detection','Meeting Prep'],
+    ai:['Module AI thu\u1ea7n t\u00fay','Rule-based + Gemini API ready','Variation: aiPick, aiRand, aiVary','Realtime t\u1eeb all data'],
+    connections:[
+      {to:'leads',type:'ai',label:'Lead Scoring'},
+      {to:'opportunities',type:'ai',label:'Deal Prediction'},
+      {to:'customers',type:'ai',label:'Health + Email + Meeting'},
+      {to:'ip-catalog',type:'ai',label:'IP Matching'},
+      {to:'royalty',type:'ai',label:'Anomaly Detection'},
+      {to:'contracts',type:'ai',label:'Contract Analysis'},
+    ]},
+  { id:'reports', name:'B\u00e1o c\u00e1o', group:'system', icon:'fa-chart-column', color:'#6366f1',
+    desc:'5 tab: t\u1ed5ng quan, doanh thu, KH, pipeline, NV',
+    features:['Tab T\u1ed5ng quan: 4 KPI','Tab Doanh thu: monthly + BU','Tab KH & Lead','Tab Pipeline: stage + win/loss','Tab Hi\u1ec7u su\u1ea5t NV'],
+    ai:[],
+    connections:[
+      {to:'customers',type:'data',label:'Th\u1ed1ng k\u00ea KH'},
+      {to:'leads',type:'data',label:'Th\u1ed1ng k\u00ea leads'},
+      {to:'opportunities',type:'data',label:'Pipeline data'},
+    ]},
+  { id:'settings', name:'C\u00e0i \u0111\u1eb7t', group:'system', icon:'fa-gear', color:'#64748b',
+    desc:'Users, Roles/Permissions, RBAC 41 quy\u1ec1n',
+    features:['Qu\u1ea3n l\u00fd Users','Roles & Permissions: 41 quy\u1ec1n','RBAC 3 c\u1ea5p: Company/BU/Own','Configuration: BU, products'],
+    ai:[],
+    connections:[
+      {to:'customers',type:'data',label:'Scope filter KH'},
+      {to:'leads',type:'data',label:'Scope filter leads'},
+      {to:'opportunities',type:'data',label:'Scope filter deals'},
+    ]},
+];
+
+// Node positions (hand-tuned layout)
+const layout = {
+  'dashboard':    {x:460, y:30},
+  'customers':    {x:180, y:160},
+  'customer360':  {x:30,  y:290},
+  'leads':        {x:370, y:170},
+  'opportunities':{x:560, y:170},
+  'interactions':  {x:740, y:170},
+  'ip-catalog':   {x:180, y:390},
+  'contracts':    {x:400, y:370},
+  'royalty':      {x:600, y:380},
+  'ip-dashboard': {x:80,  y:510},
+  'ai-insights':  {x:780, y:370},
+  'reports':      {x:670, y:510},
+  'settings':     {x:460, y:530},
+};
+
+const groupZones = [
+  {ids:['customers','customer360','leads'], label:'Kh\u00e1ch h\u00e0ng & Leads', color:'#3b82f6'},
+  {ids:['opportunities','interactions'], label:'B\u00e1n h\u00e0ng', color:'#f97316'},
+  {ids:['ip-catalog','contracts','royalty','ip-dashboard'], label:'IP & Licensing', color:'#8b5cf6'},
+];
+
+const workflows = [
+  { title:'V\u00f2ng \u0111\u1eddi Lead', icon:'fa-user-tag',
+    steps:[
+      {name:'New',sub:'Ti\u1ebfp nh\u1eadn',icon:'\ud83d\udce5',ai:'AI Score'},
+      {name:'Contacted',sub:'\u0110\u00e3 li\u00ean h\u1ec7',icon:'\ud83d\udcde',ai:'Engagement'},
+      {name:'Qualified',sub:'\u0110\u1ee7 \u0111i\u1ec1u ki\u1ec7n',icon:'\u2705',ai:'Deal prediction'},
+      {name:'Converted',sub:'\u2192 KH + Opp',icon:'\ud83c\udf89',ai:'Pre-fill data'},
+    ],
+    branch:{from:2,name:'Declined',icon:'\u274c'}
+  },
+  { title:'Pipeline b\u00e1n h\u00e0ng', icon:'fa-rocket',
+    steps:[
+      {name:'New',sub:'15%',icon:'\ud83c\udd95',ai:'G\u1ee3i \u00fd approach'},
+      {name:'Contacted',sub:'25%',icon:'\ud83d\udcde',ai:null},
+      {name:'Qualified',sub:'45%',icon:'\u2713',ai:'Deal benchmark'},
+      {name:'Proposal',sub:'60%',icon:'\ud83d\udcc4',ai:'Win predict'},
+      {name:'Negotiation',sub:'75%',icon:'\ud83e\udd1d',ai:'Risk alert'},
+      {name:'Won',sub:'100%',icon:'\ud83c\udfc6',ai:'Revenue update'},
+    ],
+    branch:{from:4,name:'Lost',icon:'\ud83d\udc94'}
+  },
+  { title:'Quy tr\u00ecnh h\u1ee3p \u0111\u1ed3ng IP', icon:'fa-file-contract',
+    steps:[
+      {name:'Draft',sub:'Sales t\u1ea1o',icon:'\ud83d\udcdd',ai:'G\u1ee3i \u00fd terms'},
+      {name:'Review',sub:'BU Manager',icon:'\ud83d\udc40',ai:'Rate benchmark'},
+      {name:'Legal',sub:'Ph\u00e1p l\u00fd',icon:'\u2696\ufe0f',ai:'Compliance'},
+      {name:'Approved',sub:'Ph\u00ea duy\u1ec7t',icon:'\u2705',ai:null},
+      {name:'Active',sub:'Hi\u1ec7u l\u1ef1c',icon:'\ud83c\udfaf',ai:'Expiry monitor'},
+    ],
+    branch:{from:1,name:'Reject\u2192Draft',icon:'\u21a9\ufe0f'}
+  },
+  { title:'Thu Royalty', icon:'fa-coins',
+    steps:[
+      {name:'Pending',sub:'Ch\u1edd khai b\u00e1o',icon:'\u23f3',ai:'Nh\u1eafc licensee'},
+      {name:'Reported',sub:'\u0110\u00e3 khai b\u00e1o',icon:'\ud83d\udcca',ai:'So s\u00e1nh k\u1ef3 tr\u01b0\u1edbc'},
+      {name:'Invoiced',sub:'\u0110\u00e3 xu\u1ea5t H\u0110',icon:'\ud83e\uddfe',ai:'Check MG'},
+      {name:'Paid',sub:'\u0110\u00e3 thanh to\u00e1n',icon:'\ud83d\udcb0',ai:null},
+    ],
+    branch:{from:2,name:'Overdue',icon:'\ud83d\udea8'}
+  },
+];
+
+// ══════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════
+let currentView = 'map';
+let selectedId = null;
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.vt-btn').forEach((b,i) => b.classList.toggle('active', ['map','workflow'][i]===v));
+  document.getElementById('wfOverlay').style.display = v==='workflow'?'block':'none';
+  document.getElementById('legend').style.display = v==='map'?'flex':'none';
+  if (v==='workflow') renderWorkflows();
+  if (v==='map') { deselect(); drawConnections(); }
+}
+
+function init() {
+  renderNodes();
+  drawConnections();
+}
+
+// ── NODES ──
+function renderNodes() {
+  const container = document.getElementById('nodesContainer');
+  let html = '';
+  modules.forEach(m => {
+    const pos = layout[m.id];
+    if (!pos) return;
+    const hasAi = m.ai.length > 0;
+    html += `<div class="node" id="node-${m.id}" data-id="${m.id}" style="left:${pos.x}px;top:${pos.y}px" onclick="selectNode('${m.id}')">
+      <div class="node-card">
+        ${hasAi ? '<div class="n-ai"><i class="fas fa-wand-magic-sparkles"></i></div>' : ''}
+        <div class="n-icon" style="background:${m.color}"><i class="fas ${m.icon}"></i></div>
+        <div class="n-name">${m.name}</div>
+        <div class="n-desc">${m.desc}</div>
+        <div class="n-conn-count">${m.connections.length} li\u00ean k\u1ebft</div>
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+
+  // Group zones
+  const zoneContainer = document.getElementById('groupZones');
+  let zh = '';
+  groupZones.forEach(gz => {
+    let minX=9999,minY=9999,maxX=0,maxY=0;
+    gz.ids.forEach(id => {
+      const p = layout[id];
+      if (p) { minX=Math.min(minX,p.x); minY=Math.min(minY,p.y); maxX=Math.max(maxX,p.x+160); maxY=Math.max(maxY,p.y+110); }
+    });
+    zh += `<div class="group-zone" style="left:${minX-20}px;top:${minY-20}px;width:${maxX-minX+40}px;height:${maxY-minY+40}px;border-color:${gz.color}40">
+      <span class="gz-label" style="color:${gz.color}">${gz.label}</span>
+    </div>`;
+  });
+  zoneContainer.innerHTML = zh;
+}
+
+// ── CONNECTION LINES ──
+function drawConnections() {
+  const svg = document.getElementById('connSvg');
+  let paths = '';
+  modules.forEach(m => {
+    const from = layout[m.id];
+    if (!from) return;
+    m.connections.forEach(c => {
+      const to = layout[c.to];
+      if (!to) return;
+      const x1 = from.x + 80, y1 = from.y + 55;
+      const x2 = to.x + 80, y2 = to.y + 55;
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const color = c.type==='data'?'#f59e0b':c.type==='trigger'?'#ec4899':'#16a34a';
+      paths += `<path d="M${x1},${y1} Q${mx},${y1} ${mx},${my} Q${mx},${y2} ${x2},${y2}"
+        stroke="${color}" data-from="${m.id}" data-to="${c.to}" class="visible"/>`;
+    });
+  });
+  svg.innerHTML = paths;
+}
+
+// ── SELECT NODE ──
+function selectNode(id) {
+  if (selectedId === id) { deselect(); return; }
+  selectedId = id;
+  const m = modules.find(x=>x.id===id);
+  if (!m) return;
+
+  // Highlight nodes
+  const connIds = new Set([id]);
+  m.connections.forEach(c => connIds.add(c.to));
+  modules.forEach(o => { o.connections.forEach(c => { if(c.to===id) connIds.add(o.id); }); });
+
+  document.querySelectorAll('.node').forEach(n => {
+    const nid = n.dataset.id;
+    n.classList.toggle('selected', nid===id);
+    n.classList.toggle('dimmed', !connIds.has(nid));
+  });
+
+  // Highlight paths
+  document.querySelectorAll('#connSvg path').forEach(p => {
+    const f = p.getAttribute('data-from'), t = p.getAttribute('data-to');
+    const isRelated = f===id || t===id;
+    p.classList.toggle('visible', isRelated);
+    p.classList.toggle('highlighted', isRelated);
+    if (!isRelated) p.classList.remove('visible');
+  });
+
+  document.getElementById('emptyHint').style.display = 'none';
+  renderSidebar(m);
+  document.getElementById('sidebar').classList.add('open');
+}
+
+function deselect() {
+  selectedId = null;
+  document.querySelectorAll('.node').forEach(n => { n.classList.remove('selected','dimmed'); });
+  document.querySelectorAll('#connSvg path').forEach(p => { p.classList.add('visible'); p.classList.remove('highlighted'); });
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('emptyHint').style.display = 'flex';
+}
+
+// ── SIDEBAR ──
+function renderSidebar(m) {
+  const typeColors = {data:'#f59e0b',trigger:'#ec4899',ai:'#16a34a'};
+
+  // Incoming connections
+  const incoming = [];
+  modules.forEach(o => { o.connections.forEach(c => { if(c.to===m.id) incoming.push({from:o,...c}); }); });
+
+  let html = `
+    <div class="sb-header" style="position:relative">
+      <button class="sb-close" onclick="deselect()"><i class="fas fa-xmark"></i></button>
+      <div class="sb-icon" style="background:${m.color}"><i class="fas ${m.icon}"></i></div>
+      <h3>${m.name}</h3>
+      <p>${m.desc}</p>
+    </div>
+    <div class="sb-section">
+      <h4><i class="fas fa-list-check"></i> T\u00ednh n\u0103ng ch\u00ednh</h4>
+      ${m.features.map(f=>`<div class="sb-feat"><i class="fas fa-circle"></i><span>${f}</span></div>`).join('')}
+    </div>
+    <div class="sb-section">
+      <h4><i class="fas fa-arrow-right-from-bracket"></i> Li\u00ean k\u1ebft \u0111i (${m.connections.length})</h4>
+      ${m.connections.map(c => {
+        const t = modules.find(x=>x.id===c.to);
+        return `<div class="sb-conn" onclick="selectNode('${c.to}')">
+          <span class="c-dot" style="background:${typeColors[c.type]}"></span>
+          <span class="c-target">${t?t.name:'?'}</span>
+          <span class="c-label">${c.label}</span>
+        </div>`;
+      }).join('')}
+      ${incoming.length > 0 ? `
+        <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e8ecf0">
+          <h4 style="margin-bottom:8px"><i class="fas fa-arrow-right-to-bracket"></i> Nh\u1eadn t\u1eeb (${incoming.length})</h4>
+          ${incoming.map(c => `<div class="sb-conn" onclick="selectNode('${c.from.id}')">
+            <span class="c-dot" style="background:${typeColors[c.type]}"></span>
+            <span class="c-target">${c.from.name}</span>
+            <span class="c-label">${c.label}</span>
+          </div>`).join('')}
+        </div>
+      ` : ''}
+    </div>`;
+
+  if (m.ai.length > 0) {
+    html += `<div class="sb-section">
+      <div class="sb-ai-box">
+        <div class="ai-head"><i class="fas fa-wand-magic-sparkles"></i> AIVA AI</div>
+        ${m.ai.map(a=>`<div class="sb-ai-item">${a}</div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('sidebarInner').innerHTML = html;
+}
+
+// ── WORKFLOWS ──
+function renderWorkflows() {
+  const el = document.getElementById('wfOverlay');
+  let html = '<div class="wf-container">';
+  workflows.forEach(wf => {
+    html += `<div class="wf-block">
+      <div class="wf-title"><i class="fas ${wf.icon}"></i> ${wf.title}</div>
+      <div class="wf-track">`;
+    wf.steps.forEach((s,i) => {
+      if (i>0) html += '<div class="wf-arrow">\u2192</div>';
+      html += `<div class="wf-step">
+        <div class="ws-icon">${s.icon}</div>
+        <div class="ws-name">${s.name}</div>
+        <div class="ws-sub">${s.sub}</div>
+        ${s.ai?`<div class="ws-ai"><i class="fas fa-wand-magic-sparkles"></i> ${s.ai}</div>`:''}
+      </div>`;
+      if (wf.branch && wf.branch.from === i) {
+        html += '<div class="wf-arrow reject">\u2197</div>';
+        html += `<div class="wf-step wf-branch">
+          <div class="ws-icon">${wf.branch.icon}</div>
+          <div class="ws-name">${wf.branch.name}</div>
+        </div>`;
+      }
+    });
+    html += '</div></div>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// Init
+init();
+</script>
+</body>
+</html>
